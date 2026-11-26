@@ -392,13 +392,99 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
     }
   }
 
-  const recurring = certificates.filter(c => c.cert_type === 'recurring')
+  const isAdmirals = (c: Certificate) => c.name.startsWith('Admirals Club Pass')
+  const admirals  = certificates
+    .filter(isAdmirals)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  const passYear  = today.getFullYear()
+  const recurring = certificates.filter(c => c.cert_type === 'recurring' && !isAdmirals(c))
   const onetime   = certificates.filter(c => c.cert_type !== 'recurring'
     && c.status !== 'redeemed' && c.status !== 'expired')
 
   return (
     <div>
       <h2 className="fr" style={{ fontSize: 20, marginBottom: 16 }}>Certificates</h2>
+
+      {/* ── Admirals Club passes: one ticket per pass, one panel per person ── */}
+      {(['stephen', 'katie'] as const).map(owner => {
+        const passes = admirals.filter(c => cardMap.get(c.card_id)?.owner === owner)
+        if (passes.length === 0) return null
+        const usedCount = passes.filter(c =>
+          redemptions.some(r => r.certificate_id === c.id && r.year === passYear)).length
+        return (
+          <div key={owner} style={{
+            background: '#fff', border: '1px solid var(--sand)', borderRadius: 12, marginBottom: 16,
+          }}>
+            <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--sand)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <p style={{ fontSize: 14, fontWeight: 600 }}>
+                  {owner === 'stephen' ? "Stephen's" : "Katie's"} Admirals Club Passes
+                </p>
+                <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>
+                  Citi Strata Elite · resets Jan 1 · tap a ticket to mark it used
+                </p>
+              </div>
+              <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--bark)' }}>
+                {passes.length - usedCount} of {passes.length} left
+              </p>
+            </div>
+            <div style={{ padding: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+              {passes.map((cert, i) => {
+                const used = redemptions.some(r => r.certificate_id === cert.id && r.year === passYear)
+                const notch: React.CSSProperties = {
+                  position: 'absolute', width: 14, height: 14, borderRadius: '50%',
+                  background: '#fff', border: '1px solid var(--sand)',
+                }
+                return (
+                  <button key={cert.id} type="button"
+                    onClick={() => handleRedeem(cert.id, passYear, used)}
+                    aria-pressed={used}
+                    style={{
+                      position: 'relative', display: 'flex', alignItems: 'stretch', textAlign: 'left',
+                      padding: 0, cursor: 'pointer', borderRadius: 10, overflow: 'hidden',
+                      border: '1px solid var(--sand)',
+                      background: used ? '#f3f4f6' : 'linear-gradient(135deg,#eff6ff,#dbeafe)',
+                      opacity: used ? .6 : 1, color: 'inherit', font: 'inherit',
+                    }}>
+                    {/* stub */}
+                    <div style={{
+                      width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      borderRight: '2px dashed var(--sand)', padding: '12px 4px',
+                      background: used ? '#e5e7eb' : '#1e40af', color: used ? '#6b7280' : '#fff',
+                    }}>
+                      <span style={{ fontSize: 9, letterSpacing: 1.5, fontWeight: 600 }}>PASS</span>
+                      <span style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>{i + 1}</span>
+                      <span style={{ fontSize: 9, letterSpacing: 1 }}>OF {passes.length}</span>
+                    </div>
+                    {/* body */}
+                    <div style={{ flex: 1, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
+                      <span style={{ fontSize: 10, letterSpacing: 1.5, fontWeight: 600, color: used ? '#6b7280' : '#1e40af' }}>
+                        ADMIRALS CLUB · {passYear}
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 600, textDecoration: used ? 'line-through' : 'none' }}>
+                        Lounge Pass
+                      </span>
+                      <span style={{ fontSize: 11, color: 'var(--bark)' }}>
+                        {used ? 'Used' : 'Available · tap to use'}
+                      </span>
+                    </div>
+                    {used && (
+                      <span style={{
+                        position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%) rotate(-12deg)',
+                        border: '2px solid #b91c1c', color: '#b91c1c', borderRadius: 4,
+                        padding: '2px 8px', fontSize: 13, fontWeight: 700, letterSpacing: 2,
+                      }}>USED</span>
+                    )}
+                    {/* perforation notches */}
+                    <span style={{ ...notch, left: 57, top: -8 }} />
+                    <span style={{ ...notch, left: 57, bottom: -8 }} />
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
 
       {/* ── Recurring annual certs ── */}
       {recurring.map(cert => {

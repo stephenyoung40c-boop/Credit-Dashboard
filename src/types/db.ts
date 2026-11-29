@@ -167,6 +167,8 @@ export interface RateCache {
   edit_confirmed:      boolean | null
   researched_at:       string
   raw_json:            Json | null
+  program:             'cash' | 'fhr' | 'thc' | 'edit' | 'citi_travel' | 'csp_hotel'
+  booking_url:         string | null
   created_at:          string
 }
 

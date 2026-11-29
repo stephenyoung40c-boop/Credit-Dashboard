@@ -55,11 +55,12 @@ export async function POST(req: NextRequest) {
       edit_confirmed:      hotel.eligibility?.edit ?? null,
       researched_at:       parsed.researched_at,
       raw_json:            parsed as unknown as Record<string, unknown>,
+      program:             'cash',
     }
 
     const { error } = await db
       .from('rate_cache')
-      .upsert(row, { onConflict: 'hotel_name,check_in,check_out' })
+      .upsert(row, { onConflict: 'hotel_name,check_in,check_out,program' })
 
     if (!error) upserted++
   }

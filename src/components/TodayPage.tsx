@@ -10,6 +10,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { cardLabel } from '@/lib/card-label'
 import type { Card } from '@/types/db'
 import type { EnrichedCredit } from '@/types/enriched'
 import { periodEnd, daysLeft, urgency, Urgency } from '@/lib/deadlines'
@@ -184,7 +185,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
             {credit.name}
           </p>
           <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 1 }}>
-            {card.owner === 'katie' ? 'Katie' : 'Stephen'} · {card.display_name} · resets {dateFmt(end)}
+            {card.owner === 'katie' ? 'Katie' : 'Stephen'} · {cardLabel(card)} · resets {dateFmt(end)}
             {partial && (
               <span style={{ color: '#b45309', fontWeight: 600 }}>
                 {' '}· {fmtAmount(credit.used_cents)} of {fmtAmount(credit.amount_cents)} used
@@ -356,10 +357,10 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
             padding: '11px 16px', fontSize: 13, borderTop: '1px solid var(--sand)',
             alignItems: 'center',
           }}>
-            <span className="roi-name" style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {card.display_name}
+            <span className="roi-name" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {cardLabel(card)}
               <span style={{ color: 'var(--bark)', fontSize: 11 }}>
-                {' '}· {card.owner === 'katie' ? 'Katie' : 'Stephen'}{card.last4 && !card.display_name.includes(card.last4) ? ` ···${card.last4}` : ''}
+                {' '}· {card.owner === 'katie' ? 'Katie' : 'Stephen'}
               </span>
             </span>
             <span style={{ textAlign: 'right', color: 'var(--bark)' }}>{fmt(fee)}</span>

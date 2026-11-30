@@ -11,6 +11,7 @@
  */
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
+import { cardLabel } from '@/lib/card-label'
 import { useRouter } from 'next/navigation'
 import type { Card, Certificate, CertRedemption, CertBalanceTransaction, HotelWeekend, HotelBooking, HotelLibrary, PointsAccount, PointTransaction } from '@/types/db'
 import type { EnrichedCredit } from '@/types/enriched'
@@ -212,8 +213,8 @@ function CardAccordion({ card, credits, onToggle, onSetUsed }: {
           {card.network.toUpperCase()}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p className="cc-acc-name" style={{ fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {card.display_name}
+          <p className="cc-acc-name" style={{ fontSize: 14, fontWeight: 500, overflowWrap: 'anywhere' }}>
+            {cardLabel(card)}
           </p>
           <p style={{ fontSize: 12, color: 'var(--bark)' }}>
             {card.owner === 'katie' ? 'Katie' : 'Stephen'}{card.fee_waived ? ' · fee waived' : ''}
@@ -536,7 +537,7 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
             <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--sand)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ fontSize: 14, fontWeight: 600 }}>{cert.name}</p>
-                <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{card?.display_name ?? '—'}</p>
+                <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{cardLabel(card)}</p>
               </div>
               {cert.value_low_cents && (
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--bark)' }}>
@@ -626,7 +627,7 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <p style={{ fontSize: 14, fontWeight: 600 }}>{cert.name}</p>
-                    <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{card?.display_name ?? '—'}</p>
+                    <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{cardLabel(card)}</p>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span style={{

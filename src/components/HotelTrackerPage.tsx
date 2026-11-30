@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { cardLabel } from '@/lib/card-label'
 import { useRouter } from 'next/navigation'
 import type { Card, HotelBooking, HotelWeekend, HotelProgram } from '@/types/db'
 import type { EnrichedCredit } from '@/types/enriched'
@@ -539,7 +540,7 @@ function HotelCard({
               {h.booked ? (
                 <>
                   <span style={{ fontSize: 11, fontWeight: 600, color: '#166534', alignSelf: 'center' }}>
-                    {bookedCard ? `${bookedCard.display_name}${bookedCard.last4 ? ' ···' + bookedCard.last4 : ''}` : ''}
+                    {bookedCard ? cardLabel(bookedCard) : ''}
                   </span>
                   <button disabled={isBusy} onClick={onUnbook} style={btnGhost}>Unbook</button>
                 </>
@@ -575,7 +576,7 @@ function CardPicker({ options, onPick, onCancel, busy, inp, btnGhost }: {
         <option value="">Choose a card…</option>
         {options.map(o => (
           <option key={o.credit.card_id} value={o.credit.card_id}>
-            {o.card?.display_name} {o.card?.last4 ? '···' + o.card.last4 : ''} ({o.card?.owner}) — {fmt(o.credit.remaining_cents)} left
+            {cardLabel(o.card)} ({o.card?.owner}) — {fmt(o.credit.remaining_cents)} left
           </option>
         ))}
       </select>

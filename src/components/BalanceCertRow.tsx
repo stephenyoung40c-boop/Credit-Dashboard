@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cardLabel } from '@/lib/card-label'
 import type { Card, Certificate, CertBalanceTransaction } from '@/types/db'
 
 const fmt = (cents: number) =>
@@ -80,7 +81,7 @@ export default function BalanceCertRow({ cert, card, txs, onCertUpdated, onTrans
       <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <p style={{ fontSize: 14, fontWeight: 600 }}>{cert.name}</p>
-          <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{card?.display_name ?? '—'}</p>
+          <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{cardLabel(card)}</p>
           {cert.expires_at && (
             <p style={{ fontSize: 12, color: '#92400e', fontWeight: 600, marginTop: 4 }}>
               Expires {expFmt(cert.expires_at)}

@@ -293,3 +293,29 @@ export default function BenefitsGuidePage({ cards }: { cards: Card[] }) {
     </div>
   )
 }
+
+// ── How-to lookup for the Credits list ─────────────────────────
+// Matches a dashboard credit (by card + credit name) to its Guide entry above.
+const HOW_ALIAS: Record<string, string> = {
+  'Hilton Airline Incidentals': 'Flight Credit',
+  'OpenTable Dining Credit': 'Exclusive Tables (OpenTable)',
+  'DoorDash DashPass Credit': 'DoorDash',
+}
+const HOW_STOP = new Set(['credit', 'credits', 'annual', 'the', 'and', 'of', 'w', 'with', 'per', 'every', 'years', 'all',
+  'plat', 'amex', 'chase', 'citi', 'hilton', 'ihg', 'reward', 'starts', 'oct', 'orders', 'monthly', 'unlock', 'stay'])
+const howWords = (s: string) =>
+  s.toLowerCase().replace(/[’']/g, '').split(/[^a-z+]+/).filter(w => w && !HOW_STOP.has(w))
+
+export function howToUse(card: Card, creditName: string): string | null {
+  const prog = PROGRAMS.find(p => p.match(card))
+  if (!prog) return null
+  const target = HOW_ALIAS[creditName]
+  if (target) return prog.benefits.find(b => b.name === target)?.how ?? null
+  const want = new Set(howWords(creditName))
+  let best: Benefit | null = null, score = 0
+  for (const b of prog.benefits) {
+    const s = howWords(b.name).filter(w => want.has(w)).length
+    if (s > score) { best = b; score = s }
+  }
+  return best?.how ?? null
+}

@@ -20,7 +20,8 @@ import PointsPage from '@/components/PointsPage'
 import BalanceCertRow from '@/components/BalanceCertRow'
 import HotelTrackerPage from '@/components/HotelTrackerPage'
 import PartialUseEditor from '@/components/PartialUseEditor'
-import BenefitsGuidePage from '@/components/BenefitsGuidePage'
+import BenefitsGuidePage, { howToUse } from '@/components/BenefitsGuidePage'
+import SwipePage from '@/components/SwipePage'
 import HotelBurnPanel from '@/components/HotelBurnPanel'
 import TripFinderPage from '@/components/TripFinderPage'
 
@@ -38,8 +39,8 @@ interface Props {
   today:              string
 }
 
-type TabId = 'today' | 'credits' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'
-const TAB_IDS: TabId[] = ['today', 'credits', 'points', 'certs', 'hotels', 'finder', 'guide']
+type TabId = 'today' | 'credits' | 'swipe' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'
+const TAB_IDS: TabId[] = ['today', 'credits', 'swipe', 'points', 'certs', 'hotels', 'finder', 'guide']
 
 // ── Helpers ────────────────────────────────────────────────────
 
@@ -83,8 +84,9 @@ function NavItem({ label, icon, active, onClick }: {
 
 // ── Credit row ─────────────────────────────────────────────────
 
-function CreditRow({ credit, onToggle, onSetUsed }: {
+function CreditRow({ credit, how, onToggle, onSetUsed }: {
   credit: EnrichedCredit
+  how?: string | null
   onToggle: (id: string, used: boolean) => void
   onSetUsed: (id: string, usedCents: number) => void
 }) {
@@ -161,6 +163,11 @@ function CreditRow({ credit, onToggle, onSetUsed }: {
           )}
         </div>
       </div>
+      {how && !used && (
+        <p style={{ fontSize: 12, color: 'var(--bark)', lineHeight: 1.45, padding: '0 20px 12px', marginTop: -6 }}>
+          {how}
+        </p>
+      )}
       {editing && !ap && !used && (
         <PartialUseEditor
           amountCents={credit.amount_cents}
@@ -242,7 +249,7 @@ function CardAccordion({ card, credits, onToggle, onSetUsed }: {
           {credits.length === 0 ? (
             <p style={{ padding: '16px 20px', fontSize: 13, color: 'var(--bark)' }}>No credits configured.</p>
           ) : (
-            credits.map(c => <CreditRow key={c.id} credit={c} onToggle={onToggle} onSetUsed={onSetUsed} />)
+            credits.map(c => <CreditRow key={c.id} credit={c} how={howToUse(card, c.name)} onToggle={onToggle} onSetUsed={onSetUsed} />)
           )}
         </div>
       )}
@@ -685,6 +692,29 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
     return () => window.removeEventListener('hashchange', fromHash)
   }, [])
 
+  // ── Offline: service worker keeps the last dashboard; banner says how old it is ──
+  const [offlineSince, setOfflineSince] = useState<string | null>(null)
+  useEffect(() => {
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+      navigator.serviceWorker.register('/sw.js').catch(() => {})
+    }
+    const stamp = () => {
+      if (navigator.onLine) {
+        try { localStorage.setItem('cc-last-load', new Date().toISOString()) } catch {}
+        setOfflineSince(null)
+      } else {
+        let t: string | null = null
+        try { t = localStorage.getItem('cc-last-load') } catch {}
+        const d = t ? new Date(t) : null
+        setOfflineSince(d ? d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'your last visit')
+      }
+    }
+    stamp()
+    window.addEventListener('online', stamp)
+    window.addEventListener('offline', stamp)
+    return () => { window.removeEventListener('online', stamp); window.removeEventListener('offline', stamp) }
+  }, [])
+
   const go = useCallback((t: TabId) => {
     setTab(t)
     setMoreOpen(false)
@@ -791,6 +821,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
   const tabs: { id: TabId; label: string; short: string; icon: string }[] = [
     { id: 'today',   label: 'Today',          short: 'Today',   icon: '🎯' },
     { id: 'credits', label: 'Credits',        short: 'Credits', icon: '💳' },
+    { id: 'swipe',   label: 'Best card to swipe', short: 'Swipe', icon: '💸' },
     { id: 'points',  label: 'Points',         short: 'Points',  icon: '⭐' },
     { id: 'certs',   label: 'Certificates',   short: 'Certs',   icon: '🎟' },
     { id: 'hotels',  label: 'Hotel Tracker',  short: 'Hotels',  icon: '🏨' },
@@ -799,8 +830,8 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
   ]
   const tabById = (id: TabId) => tabs.find(t => t.id === id)!
   // Phone bottom bar: four main tabs + More
-  const barTabs: TabId[] = ['today', 'credits', 'hotels', 'finder']
-  const moreTabs: TabId[] = ['certs', 'points', 'guide']
+  const barTabs: TabId[] = ['today', 'credits', 'swipe', 'hotels']
+  const moreTabs: TabId[] = ['finder', 'certs', 'points', 'guide']
   const moreActive = moreTabs.includes(tab)
 
   return (
@@ -916,6 +947,11 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
           </div>
           {/* clears the fixed phone top bar */}
           <div className="cc-topbar-spacer" />
+          {offlineSince && (
+            <div style={{ background: '#fef3c7', color: '#92400e', fontSize: 13, padding: '8px 12px', borderRadius: 10, marginBottom: 14 }}>
+              Offline. Showing data from {offlineSince}.
+            </div>
+          )}
 
           {tab === 'today' && (
             <HotelBurnPanel cards={cards} credits={credits} today={today} onPlan={() => go('finder')} />
@@ -926,6 +962,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
           {tab === 'credits' && (
             <CreditsPage cards={cards} credits={credits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
           )}
+          {tab === 'swipe' && <SwipePage cards={cards} pointsAccounts={pointsAccounts} />}
           {tab === 'points' && (
             <PointsPage
               pointsAccounts={pointsAccounts}

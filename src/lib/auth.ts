@@ -10,7 +10,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 
 const COOKIE_NAME = 'session'
-const MAX_AGE     = 60 * 60 * 24 * 30  // 30 days
+const MAX_AGE     = 60 * 60 * 24 * 180  // 180 days; renewed on use (see middleware)
+const RENEW_AFTER = 60 * 60 * 24 * 7    // re-issue once the token is a week old
 
 function getSecret(): Uint8Array {
   const s = process.env.SESSION_SECRET
@@ -22,7 +23,7 @@ export async function createSessionCookie(): Promise<string> {
   const token = await new SignJWT({ role: 'owner' })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('30d')
+    .setExpirationTime('180d')
     .sign(getSecret())
   return token
 }
@@ -34,6 +35,25 @@ export async function verifySession(token: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/** Seconds since the session token was issued, or null if invalid. */
+export async function sessionAgeSeconds(token: string): Promise<number | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSecret())
+    return payload.iat ? Math.floor(Date.now() / 1000) - payload.iat : null
+  } catch {
+    return null
+  }
+}
+
+/** Sliding session: hand back a fresh 180-day cookie once the current one is a week old. */
+export async function renewSessionIfOld(req: NextRequest, res: NextResponse): Promise<NextResponse> {
+  const token = req.cookies.get(COOKIE_NAME)?.value
+  if (!token) return res
+  const age = await sessionAgeSeconds(token)
+  if (age !== null && age > RENEW_AFTER) setSessionCookie(res, await createSessionCookie())
+  return res
 }
 
 /** Check request cookies; return true if session is valid. */

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isAuthenticated } from '@/lib/auth'
+import { isAuthenticated, renewSessionIfOld } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 // or sub-routes like /api/credits/[id]/log would be silently exempted.
 const PUBLIC_EXACT: Set<string> = new Set(['/login', '/api/auth/login', '/api/auth/check', '/api/health',
   // PWA install assets — must load before sign-in
-  '/manifest.webmanifest', '/icon', '/apple-icon'])
+  '/manifest.webmanifest', '/icon', '/apple-icon', '/sw.js'])
 const PUBLIC_PREFIX: string[] = []  // intentionally empty — add only with care
 
 export async function middleware(req: NextRequest) {
@@ -25,6 +25,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL('/login', req.url))
   }
 
+  // Page loads keep the sign-in alive: 180 days from the last visit, not the first login.
+  if (!pathname.startsWith('/api/')) return renewSessionIfOld(req, NextResponse.next())
   return NextResponse.next()
 }
 

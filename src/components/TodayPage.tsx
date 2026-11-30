@@ -84,15 +84,14 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
   const katie = ownerStats('katie')
   const stephen = ownerStats('stephen')
 
-  // ── Card ROI ────────────────────────────────────────────────
-  const cardRoi = useMemo(() => {
+  // ── Left to use, per card ───────────────────────────────
+  const cardLeft = useMemo(() => {
     return cards.map(card => {
       const cs = counted.filter(c => c.card_id === card.id)
-      const captured = cs.reduce((s, c) => s + c.ytd_used_cents, 0)
-      const potential = cs.reduce((s, c) => s + c.annual_value, 0)
-      const fee = card.annual_fee_cents
-      return { card, captured, potential, fee, net: captured - fee }
-    }).sort((a, b) => b.fee - a.fee)
+      const used = cs.reduce((s, c) => s + c.ytd_used_cents, 0)
+      const total = cs.reduce((s, c) => s + c.annual_value, 0)
+      return { card, used, total, left: Math.max(0, total - used) }
+    }).filter(r => r.total > 0).sort((a, b) => b.left - a.left)
   }, [cards, counted])
 
   // ── Action queue ────────────────────────────────────────────
@@ -239,10 +238,6 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
           .q-row .q-actions { flex-direction: row !important; width: 100%; gap: 8px !important; padding-left: 76px; }
           .q-row .q-actions button { flex: 1; min-height: 40px; font-size: 13px !important; }
           .q-row .q-undo { min-height: 40px; }
-          .roi-head { grid-template-columns: 1fr 1fr 1fr !important; }
-          .roi-head > :first-child { display: none; }
-          .roi-row { grid-template-columns: 1fr 1fr 1fr !important; row-gap: 4px; }
-          .roi-row .roi-name { grid-column: 1 / -1; white-space: normal !important; font-weight: 500; }
         }
       ` }} />
       {/* ── Scoreboard ──────────────────────────────────────── */}
@@ -335,42 +330,30 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
         })}
       </div>
 
-      {/* ── Card ROI ────────────────────────────────────────── */}
-      <h2 className="fr" style={{ fontSize: 20, marginBottom: 4 }}>Fee vs. value</h2>
+      {/* ── Left to use, per card ───────────────────────────── */}
+      <h2 className="fr" style={{ fontSize: 20, marginBottom: 4 }}>Left to use</h2>
       <p style={{ fontSize: 13, color: 'var(--bark)', marginBottom: 16 }}>
-        Has each card paid for itself this year?
+        Credit value still on each card this year.
       </p>
       <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden' }}>
-        <div className="roi-head" style={{
-          display: 'grid', gridTemplateColumns: '1fr 80px 80px 90px',
-          padding: '10px 16px', fontSize: 11, fontWeight: 600, color: 'var(--bark)',
-          textTransform: 'uppercase', letterSpacing: '.05em', borderBottom: '1px solid var(--sand)',
-        }}>
-          <span>Card</span>
-          <span style={{ textAlign: 'right' }}>Fee</span>
-          <span style={{ textAlign: 'right' }}>Captured</span>
-          <span style={{ textAlign: 'right' }}>Net</span>
-        </div>
-        {cardRoi.map(({ card, captured, fee, net }) => (
-          <div key={card.id} className="roi-row" style={{
-            display: 'grid', gridTemplateColumns: '1fr 80px 80px 90px',
-            padding: '11px 16px', fontSize: 13, borderTop: '1px solid var(--sand)',
+        {cardLeft.map(({ card, used, total, left }, i) => (
+          <div key={card.id} style={{
+            display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 12, rowGap: 6,
+            padding: '12px 16px', fontSize: 13, borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
             alignItems: 'center',
           }}>
-            <span className="roi-name" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontWeight: 500 }}>
               {cardLabel(card)}
-              <span style={{ color: 'var(--bark)', fontSize: 11 }}>
+              <span style={{ color: 'var(--bark)', fontSize: 11, fontWeight: 400 }}>
                 {' '}· {card.owner === 'katie' ? 'Katie' : 'Stephen'}
               </span>
             </span>
-            <span style={{ textAlign: 'right', color: 'var(--bark)' }}>{fmt(fee)}</span>
-            <span style={{ textAlign: 'right' }}>{fmt(captured)}</span>
-            <span style={{
-              textAlign: 'right', fontWeight: 700,
-              color: net >= 0 ? '#166534' : '#991b1b',
-            }}>
-              {net >= 0 ? '+' : '−'}{fmt(Math.abs(net))}
+            <span style={{ textAlign: 'right', fontWeight: 700, color: left > 0 ? 'var(--ink)' : '#166534' }}>
+              {left > 0 ? `${fmt(left)} left` : '✓ All used'}
             </span>
+            <div style={{ gridColumn: '1 / -1', height: 4, borderRadius: 2, background: 'var(--sand)', overflow: 'hidden' }}>
+              <div style={{ width: `${Math.min(100, Math.round(used / total * 100))}%`, height: '100%', background: 'var(--terra)' }} />
+            </div>
           </div>
         ))}
       </div>

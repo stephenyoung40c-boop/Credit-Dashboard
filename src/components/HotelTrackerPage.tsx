@@ -280,7 +280,7 @@ export default function HotelTrackerPage({
           inp={inp} btn={btn} btnGhost={btnGhost}
         />
       ) : activeWeekend ? (
-        <WeekendPage
+        <WeekendPage key={activeWeekend.id}
           w={activeWeekend}
           bookings={byWeekend.get(activeWeekend.id) ?? []}
           cards={cards}
@@ -313,6 +313,25 @@ function PageTab({ active, onClick, label, booked }: { active: boolean; onClick:
       {label}{booked && <span style={{ marginLeft: 6, fontWeight: 700, color: active ? '#4fd2ae' : '#0f6d5c' }}>✓</span>}
     </button>
   )
+}
+
+// One line per booked hotel: nights at the same hotel merge into one date range.
+function bookedStays(list: HotelBooking[]): { name: string; dates: string }[] {
+  const by = new Map<string, { inn: string | null; out: string | null }>()
+  for (const b of list) {
+    const cur = by.get(b.hotel_name) ?? { inn: null, out: null }
+    if (b.check_in && (!cur.inn || b.check_in < cur.inn)) cur.inn = b.check_in
+    if (b.check_out && (!cur.out || b.check_out > cur.out)) cur.out = b.check_out
+    by.set(b.hotel_name, cur)
+  }
+  const day = (d: string) => new Date(d + 'T12:00:00')
+  const md = (d: string) => day(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return Array.from(by.entries()).map(([name, { inn, out }]) => {
+    let dates = ''
+    if (inn && out) dates = day(inn).getMonth() === day(out).getMonth() ? `${md(inn)}–${day(out).getDate()}` : `${md(inn)}–${md(out)}`
+    else if (inn) dates = md(inn)
+    return { name, dates }
+  })
 }
 
 // ── Overview page: one line per weekend, click to jump ────────────
@@ -349,10 +368,11 @@ function OverviewList({
               <span style={{ fontWeight: 600, fontSize: 15 }}>
                 {w.label} {booked.length > 0 && <span style={{ color: '#166534', fontWeight: 700 }}>{isPast ? '✓ Used' : '✓'}</span>}{isPast && booked.length === 0 && <span style={{ color: 'var(--bark)', fontWeight: 500, fontSize: 12 }}>· Passed</span>}
               </span>
-              <span style={{ fontSize: 12, color: 'var(--bark)' }}>{list.length} option{list.length === 1 ? '' : 's'}</span>
+              <span style={{ fontSize: 12, color: 'var(--bark)' }}>{booked.length > 0 ? 'Booked' : `${list.length} option${list.length === 1 ? '' : 's'}`}</span>
             </div>
-            {!isPast && w.best && <p style={{ fontSize: 13, color: 'var(--ink)', marginTop: 6 }}>{w.best}</p>}
-            {!isPast && !w.best && oop != null && <p style={{ fontSize: 13, color: 'var(--bark)', marginTop: 6 }}>Best so far: {fmt(oop)} OOP</p>}
+            {bookedStays(booked).map(st => <p key={st.name} style={{ fontSize: 13, color: 'var(--ink)', marginTop: 6 }}>{st.name}{st.dates ? ` · ${st.dates}` : ''}</p>)}
+            {!isPast && booked.length === 0 && w.best && <p style={{ fontSize: 13, color: 'var(--ink)', marginTop: 6 }}>{w.best}</p>}
+            {!isPast && booked.length === 0 && !w.best && oop != null && <p style={{ fontSize: 13, color: 'var(--bark)', marginTop: 6 }}>Best so far: {fmt(oop)} OOP</p>}
           </button>
         )
   }
@@ -366,7 +386,7 @@ function OverviewList({
 
       {addingWeekend && <NewWeekendForm onDone={onWeekendAdded} onCancel={onCancelAdding} inp={inp} btn={btn} btnGhost={btnGhost} />}
 
-      {weekends.map(w => renderRow(w, false))}
+      {[...weekends].sort((a, b) => Number((byWeekend.get(b.id) ?? []).some(x => x.booked)) - Number((byWeekend.get(a.id) ?? []).some(x => x.booked))).map(w => renderRow(w, false))}
 
       {weekends.length === 0 && pastWeekends.length === 0 && <p style={{ color: 'var(--bark)', fontSize: 14 }}>No weekends yet — add one to start tracking hotel options.</p>}
 
@@ -402,8 +422,28 @@ function WeekendPage({
   onStayAdded: () => void
   inp: React.CSSProperties; btn: React.CSSProperties; btnGhost: React.CSSProperties
 }) {
+  const bookedHere = bookings.filter(b => b.booked)
+  const optionsHere = bookings.filter(b => !b.booked)
+  const [showOptions, setShowOptions] = useState(false)
+  const optionsOpen = bookedHere.length === 0 || showOptions
+  const renderCard = (h: HotelBooking) => (
+    <HotelCard
+      key={h.id}
+      h={h}
+      bookedCard={h.booked ? cards.find(c => c.id === h.card_id) : undefined}
+      isBusy={busy.has(h.id)}
+      isPickingCard={bookingFor === h.id}
+      onStartBook={() => setBookingFor(h.id)}
+      onCancelBook={() => setBookingFor(null)}
+      onConfirmBook={cardId => onBookWith(h.id, cardId)}
+      onUnbook={() => onUnbook(h.id)}
+      onDelete={() => onDelete(h.id)}
+      eligibleCards={eligibleCards(h.program, h.card_id)}
+      inp={inp} btnGhost={btnGhost}
+    />
+  )
   const byCity = new Map<string, HotelBooking[]>()
-  for (const b of bookings) {
+  for (const b of optionsHere) {
     if (!byCity.has(b.city)) byCity.set(b.city, [])
     byCity.get(b.city)!.push(b)
   }
@@ -412,7 +452,17 @@ function WeekendPage({
     <div>
       <h2 className="fr" style={{ fontSize: 22, fontWeight: 600 }}>{w.label}</h2>
       {w.sub && <p style={{ fontSize: 13, color: 'var(--bark)', marginTop: 3 }}>{w.sub}</p>}
-      {w.best && (
+      {bookedHere.length > 0 && (
+        <div style={{ marginTop: 14, marginBottom: 20 }}>
+          {bookedHere.map(renderCard)}
+        </div>
+      )}
+      {bookedHere.length > 0 && optionsHere.length > 0 && (
+        <button onClick={() => setShowOptions(v => !v)} style={{ ...btnGhost, marginBottom: 16 }}>
+          {showOptions ? 'Hide options' : `Show options (${optionsHere.length})`}
+        </button>
+      )}
+      {optionsOpen && w.best && (
         <p style={{ fontSize: 14, color: '#0b4f42', marginTop: 12, marginBottom: 24, padding: '12px 16px', background: '#e8f3ee', borderRadius: 10 }}>
           {w.best}
         </p>
@@ -424,27 +474,12 @@ function WeekendPage({
         </p>
       )}
 
-      {[...byCity.entries()].map(([city, hotels]) => {
+      {optionsOpen && [...byCity.entries()].map(([city, hotels]) => {
         const sorted = [...hotels].sort((a, b) => (oopFor(a) ?? 1e9) - (oopFor(b) ?? 1e9))
         return (
           <div key={city} style={{ marginBottom: 24 }}>
             <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)', marginBottom: 10, paddingBottom: 6, borderBottom: '1px solid var(--sand)' }}>{city}</p>
-            {sorted.map(h => (
-              <HotelCard
-                key={h.id}
-                h={h}
-                bookedCard={h.booked ? cards.find(c => c.id === h.card_id) : undefined}
-                isBusy={busy.has(h.id)}
-                isPickingCard={bookingFor === h.id}
-                onStartBook={() => setBookingFor(h.id)}
-                onCancelBook={() => setBookingFor(null)}
-                onConfirmBook={cardId => onBookWith(h.id, cardId)}
-                onUnbook={() => onUnbook(h.id)}
-                onDelete={() => onDelete(h.id)}
-                eligibleCards={eligibleCards(h.program, h.card_id)}
-                inp={inp} btnGhost={btnGhost}
-              />
-            ))}
+            {sorted.map(renderCard)}
           </div>
         )
       })}

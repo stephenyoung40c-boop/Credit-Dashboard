@@ -38,6 +38,7 @@ interface Props {
   pointsAccounts:     PointsAccount[]
   pointTransactions:  PointTransaction[]
   today:              string
+  lastSync?:          string | null
 }
 
 type TabId = 'today' | 'credits' | 'swipe' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'
@@ -672,7 +673,23 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
 // ── (Trips / Hotel Library / Notes replaced by HotelTrackerPage.tsx) ──
 // ── Main dashboard ─────────────────────────────────────────────
 
-export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today }: Props) {
+// When the weekly Monarch review last marked credits. Turns red past 8 days.
+function SyncLine({ lastSync, today }: { lastSync: string | null; today: string }) {
+  const days = lastSync ? Math.floor((new Date(today).getTime() - new Date(lastSync).getTime()) / 86400000) : null
+  const late = days === null || days > 8
+  const when = lastSync
+    ? new Date(lastSync).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
+    : null
+  const ago = days === null ? '' : days <= 0 ? ' (today)' : days === 1 ? ' (1 day ago)' : ` (${days} days ago)`
+  return (
+    <p style={{ fontSize: 12, color: late ? 'var(--terra)' : 'var(--bark)', margin: '-6px 0 14px' }}>
+      {when ? `Monarch last checked ${when}${ago}.` : 'Monarch not checked yet.'}
+      {late ? ' Marks may be behind.' : ''}
+    </p>
+  )
+}
+
+export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today, lastSync }: Props) {
   const [tab, setTab] = useState<TabId>('today')
   const [credits, setCredits] = useState(initialCredits)
   const [pointsAccounts, setPointsAccounts] = useState(initialPointsAccounts)
@@ -981,6 +998,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
               ))}
             </div>
           )}
+          {tab === 'today' && <SyncLine lastSync={lastSync ?? null} today={today} />}
           {tab === 'today' && (
             <HotelBurnPanel cards={viewCards} credits={viewCredits} today={today} onPlan={() => go('finder')} />
           )}

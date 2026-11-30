@@ -30,6 +30,7 @@ export default async function DashboardPage() {
     { data: pointTx },
     { data: certBalanceTx },
     { data: hotelLibrary },
+    { data: lastSyncRows },
   ] = await Promise.all([
     db.from('cards').select('*').eq('active', true).order('owner').order('created_at'),
     db.from('credits').select('*, cards(anniversary_month,anniversary_day)')
@@ -43,6 +44,7 @@ export default async function DashboardPage() {
     db.from('point_transactions').select('*').order('occurred_on', { ascending: false }),
     db.from('cert_balance_transactions').select('*').order('occurred_on', { ascending: false }) as unknown as Promise<{ data: CertBalanceTransaction[] | null }>,
     db.from('hotel_library').select('*').eq('active', true).order('city').order('name'),
+    (db as any).from('monarch_sync_runs').select('ran_at').order('ran_at', { ascending: false }).limit(1),
   ])
 
   // ── Attach period state to each credit ──────────────────────
@@ -117,6 +119,7 @@ export default async function DashboardPage() {
       pointTransactions={(pointTx ?? []) as PointTransaction[]}
       certBalanceTransactions={(certBalanceTx ?? []) as CertBalanceTransaction[]}
       today={today.toISOString()}
+      lastSync={lastSyncRows?.[0]?.ran_at ?? null}
     />
   )
 }

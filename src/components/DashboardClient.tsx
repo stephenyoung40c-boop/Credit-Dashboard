@@ -21,6 +21,7 @@ import BalanceCertRow from '@/components/BalanceCertRow'
 import HotelTrackerPage from '@/components/HotelTrackerPage'
 import PartialUseEditor from '@/components/PartialUseEditor'
 import BenefitsGuidePage, { howToUse } from '@/components/BenefitsGuidePage'
+import AlertsToggle from '@/components/AlertsToggle'
 import SwipePage from '@/components/SwipePage'
 import HotelBurnPanel from '@/components/HotelBurnPanel'
 import TripFinderPage from '@/components/TripFinderPage'
@@ -333,7 +334,7 @@ function CreditsPage({ cards, credits, onToggle, onSetUsed, today }: {
       </div>
 
       {/* Katie */}
-      <h2 className="fr" style={{ fontSize: 20, marginBottom: 16 }}>Katie</h2>
+      {cards.some(c => c.owner === 'katie') && <h2 className="fr" style={{ fontSize: 20, marginBottom: 16 }}>Katie</h2>}
       {cards.filter(c => c.owner === 'katie').map(card => (
         <CardAccordion
           key={card.id}
@@ -345,7 +346,7 @@ function CreditsPage({ cards, credits, onToggle, onSetUsed, today }: {
       ))}
 
       {/* Stephen */}
-      <h2 className="fr" style={{ fontSize: 20, margin: '24px 0 16px' }}>Stephen</h2>
+      {cards.some(c => c.owner === 'stephen') && <h2 className="fr" style={{ fontSize: 20, margin: cards.some(c => c.owner === 'katie') ? '24px 0 16px' : '0 0 16px' }}>Stephen</h2>}
       {cards.filter(c => c.owner === 'stephen').map(card => (
         <CardAccordion
           key={card.id}
@@ -679,6 +680,20 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
   const [certificates, setCertificates] = useState(initialCertificates)
   const [certBalanceTransactions, setCertBalanceTransactions] = useState(initialCertBalanceTx)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [who, setWho] = useState<'all' | 'stephen' | 'katie'>('all')
+  useEffect(() => {
+    try { const w = localStorage.getItem('who'); if (w === 'stephen' || w === 'katie') setWho(w) } catch {}
+  }, [])
+  const pickWho = (w: 'all' | 'stephen' | 'katie') => {
+    setWho(w)
+    try { localStorage.setItem('who', w) } catch {}
+  }
+  const viewCards = useMemo(() => who === 'all' ? cards : cards.filter(c => c.owner === who), [cards, who])
+  const viewCredits = useMemo(() => {
+    if (who === 'all') return credits
+    const ids = new Set(viewCards.map(c => c.id))
+    return credits.filter(c => ids.has(c.card_id))
+  }, [credits, viewCards, who])
   const router = useRouter()
 
   // ── Tab ↔ URL hash: refresh keeps your tab, and /dashboard#finder deep-links ──
@@ -953,14 +968,28 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
             </div>
           )}
 
-          {tab === 'today' && (
-            <HotelBurnPanel cards={cards} credits={credits} today={today} onPlan={() => go('finder')} />
+          {(tab === 'today' || tab === 'credits') && (
+            <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+              {(['all', 'stephen', 'katie'] as const).map(w => (
+                <button key={w} onClick={() => pickWho(w)} style={{
+                  flex: 1, padding: '8px 0', borderRadius: 999, fontSize: 13, cursor: 'pointer',
+                  border: '1px solid ' + (who === w ? 'var(--ink)' : 'var(--sand)'),
+                  background: who === w ? 'var(--ink)' : '#fff', color: who === w ? '#fff' : 'var(--ink)',
+                }}>
+                  {w === 'all' ? 'Both' : w === 'stephen' ? 'Stephen' : 'Katie'}
+                </button>
+              ))}
+            </div>
           )}
           {tab === 'today' && (
-            <TodayPage cards={cards} credits={credits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
+            <HotelBurnPanel cards={viewCards} credits={viewCredits} today={today} onPlan={() => go('finder')} />
           )}
+          {tab === 'today' && (
+            <TodayPage cards={viewCards} credits={viewCredits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
+          )}
+          {tab === 'today' && <AlertsToggle who={who} />}
           {tab === 'credits' && (
-            <CreditsPage cards={cards} credits={credits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
+            <CreditsPage cards={viewCards} credits={viewCredits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
           )}
           {tab === 'swipe' && <SwipePage cards={cards} pointsAccounts={pointsAccounts} />}
           {tab === 'points' && (

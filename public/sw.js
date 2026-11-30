@@ -37,3 +37,25 @@ self.addEventListener('fetch', e => {
     )
   }
 })
+
+// Expiring-credit alerts (sent by the daily /api/alerts cron).
+self.addEventListener('push', e => {
+  let d = {}
+  try { d = e.data ? e.data.json() : {} } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Credits reset soon', {
+    body: d.body || '',
+    icon: '/apple-icon',
+    data: { url: d.url || '/dashboard#today' },
+  }))
+})
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  const url = (e.notification.data && e.notification.data.url) || '/dashboard#today'
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) if (new URL(c.url).pathname === '/dashboard') { c.navigate(url); return c.focus() }
+      return self.clients.openWindow(url)
+    })
+  )
+})

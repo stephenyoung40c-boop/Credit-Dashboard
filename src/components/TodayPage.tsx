@@ -16,6 +16,7 @@ import type { EnrichedCredit } from '@/types/enriched'
 import { periodEnd, daysLeft, urgency, Urgency } from '@/lib/deadlines'
 import type { PeriodType } from '@/lib/period-key'
 import PartialUseEditor from '@/components/PartialUseEditor'
+import { HIDDEN_ON_TODAY } from '@/lib/today-hidden'
 
 const fmt = (cents: number) => '$' + Math.round(cents / 100).toLocaleString()
 const fmtAmount = (cents: number) => {
@@ -37,17 +38,6 @@ type QueueItem = {
   urg: Urgency
 }
 
-// Credits hidden from the Today tab entirely (still visible on the Credits tab).
-// Matched by exact name.
-const HIDDEN_ON_TODAY = new Set<string>([
-  'Global Entry / TSA PreCheck — $120 every 4 years',
-  'CLEAR+',
-  'Blacklane Credit',
-  'Lyft Pink Credit',
-  'Peloton Credit',
-  'DoorDash DashPass Credit',
-  'Airbnb Experiences Credit (unlock w/ Luxe stay)',
-])
 
 export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: todayStr }: {
   cards: Card[]
@@ -259,7 +249,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
               : 'nothing critical this week'}
           </p>
         </div>
-        {[{ label: 'Katie', s: katie }, { label: 'Stephen', s: stephen }].map(({ label, s }) => (
+        {[{ label: 'Katie', s: katie }, { label: 'Stephen', s: stephen }].filter(() => katie.total > 0 && stephen.total > 0).map(({ label, s }) => (
           <div key={label} style={{ background: '#fff', borderRadius: 14, padding: 20, border: '1px solid var(--sand)' }}>
             <p style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--bark)' }}>{label}</p>
             <p className="fr" style={{ fontSize: 34, lineHeight: 1.1, marginTop: 4 }}>{s.pct}%</p>

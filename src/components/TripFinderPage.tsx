@@ -42,7 +42,9 @@ export default function TripFinderPage({ today }: { today: string }) {
   const todayIso = isoDay(new Date(today))
   const [ask, setAsk] = useState('')
   const [city, setCity] = useState('')
-  const [checkIn, setCheckIn] = useState('')
+  const [checkIn, setCheckIn] = useState(() => {
+    const d = new Date(today); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); return isoDay(d)   // next Friday
+  })
   const [nights, setNights] = useState(2)
   const [chargeDate, setChargeDate] = useState(todayIso)
   const [data, setData] = useState<Resp | null>(null)
@@ -52,9 +54,11 @@ export default function TripFinderPage({ today }: { today: string }) {
   const [rankBy, setRankBy] = useState<'net' | 'oop' | 'exp'>('net')
 
   async function run(c = city, ci = checkIn, n = nights, cd = chargeDate) {
-    if (!c || !ci) { setErr('Add a city and a check-in date.'); return }
+    if (!ci) { setErr('Add a check-in date.'); return }
+    if (!c.trim()) c = 'All cities'
     setErr(''); setLoading(true)
     try {
+      setCity(c)
       const q = new URLSearchParams({ city: c, check_in: ci, nights: String(n), charge_date: cd })
       const r = await fetch('/api/trip-finder?' + q.toString())
       const j = await r.json() as Resp
@@ -91,12 +95,17 @@ export default function TripFinderPage({ today }: { today: string }) {
     if (!data) return
     const names = data.results.map(r => `- ${r.hotel.name}`).join('\n')
     const text = [
-      `Price these ${data.trip.city} hotels for ${data.trip.checkIn} to ${data.trip.checkOut} (${data.trip.nights} nights, 2 adults) with SlickTrip, free tier only. If quick, also check-in 1 to 3 days either side, same nights.`,
+      `Price these ${data.trip.city === 'All cities' ? '' : data.trip.city + ' '}hotels for ${data.trip.checkIn} to ${data.trip.checkOut} (${data.trip.nights} nights, 2 adults) with SlickTrip, free tier only. If quick, also check-in 1 to 3 days either side, same nights.`,
       names,
       `Save each lowest standard-room nightly rate (taxes in if shown) to rate_cache in Supabase project mazzewarqaggymzjbnll: program 'cash', rate_source 'SlickTrip <seller>', rate_confidence HIGH if within 30 days else MEDIUM, booking_url = the SlickTrip link, upsert on (hotel_name, check_in, check_out, program). Use the hotel names exactly as listed. Book nothing.`,
     ].join('\n')
     navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
   }
+
+  // Amex lodging resets each half-year; Edit, Select and Citi reset Jan 1. A stay in a later
+  // half-year can wait for the reset and book on its first day.
+  const half = (iso: string) => parseInt(iso.slice(0, 4), 10) * 2 + (parseInt(iso.slice(5, 7), 10) >= 7 ? 1 : 0)
+  const resetDate = checkIn && half(checkIn) > half(todayIso) ? `${checkIn.slice(0, 4)}-${parseInt(checkIn.slice(5, 7), 10) >= 7 ? '07' : '01'}-01` : ''
 
   const ranked = (data?.results.filter(r => r.best) ?? []).slice().sort((a, b) =>
     rankBy === 'oop'
@@ -117,7 +126,7 @@ export default function TripFinderPage({ today }: { today: string }) {
           <button type='submit' style={btn}>{loading ? 'Finding…' : 'Find'}</button>
         </form>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12, alignItems: 'flex-end' }}>
-          <label style={small}>City<br /><input value={city} onChange={e => setCity(e.target.value)} style={{ ...input, width: 140 }} /></label>
+          <label style={small}>City<br /><input value={city} onChange={e => setCity(e.target.value)} placeholder='All cities' style={{ ...input, width: 140 }} /></label>
           <label style={small}>Check-in<br /><input type='date' value={checkIn} onChange={e => setCheckIn(e.target.value)} style={input} /></label>
           <label style={small}>Nights<br /><input type='number' min={1} max={30} value={nights} onChange={e => setNights(Math.max(1, parseInt(e.target.value, 10) || 1))} style={{ ...input, width: 70 }} /></label>
           <label style={small}>Book (charge) date<br /><input type='date' value={chargeDate} onChange={e => setChargeDate(e.target.value || todayIso)} style={input} /></label>
@@ -126,11 +135,14 @@ export default function TripFinderPage({ today }: { today: string }) {
           {checkIn && chargeDate !== checkIn && (
             <button onClick={() => { setChargeDate(checkIn); run(city, checkIn, nights, checkIn) }} style={{ ...ghost, fontWeight: 500 }}>What if I book on check-in day?</button>
           )}
+          {resetDate && chargeDate !== resetDate && (
+            <button onClick={() => { setChargeDate(resetDate); run(city, checkIn, nights, resetDate) }} style={{ ...ghost, fontWeight: 500 }}>Wait and book on {resetDate} (credits reset)</button>
+          )}
           {chargeDate !== todayIso && (
             <button onClick={() => { setChargeDate(todayIso); run(city, checkIn, nights, todayIso) }} style={{ ...ghost, fontWeight: 500 }}>Book today</button>
           )}
         </div>
-        <p style={{ ...small, marginTop: 8 }}>Hotel credits count by charge date. Prepaid stays charge the day you book, so the default is today.</p>
+        <p style={{ ...small, marginTop: 8 }}>Hotel credits count by charge date. Prepaid stays charge the day you book, so the default is today. Leave City blank to compare every city.</p>
         {err && <p style={{ fontSize: 13, color: '#b91c1c', marginTop: 8 }}>{err}</p>}
       </div>
 
@@ -206,7 +218,7 @@ export default function TripFinderPage({ today }: { today: string }) {
             {data.results.length > 0 && ranked.length === 0 && (
               <p style={{ ...small, marginTop: 8 }}>No open hotel credit fits these hotels for a {data.trip.nights}-night stay booked {data.trip.chargeDate}. Try booking on check-in day, or more nights.</p>
             )}
-            {ranked.map((r, i) => <HotelCard key={r.hotel.id} rank={i + 1} r={r} trip={data.trip} onSaved={rerun}
+            {ranked.map((r, i) => <HotelCard key={r.hotel.id} rank={i + 1} r={r} trip={data.trip} onSaved={rerun} showCity={data.trip.city === 'All cities'}
               onFlex={d => { setCheckIn(d); run(data.trip.city, d, data.trip.nights, data.trip.chargeDate) }} />)}
             {unfit.length > 0 && (
               <p style={{ ...small, marginTop: 10 }}>
@@ -255,7 +267,7 @@ function shortCredit(name: string) {
   return name
 }
 
-function HotelCard({ rank, r, trip, onSaved, onFlex }: { rank: number; r: HotelResult; trip: Resp['trip']; onSaved: () => void; onFlex: (d: string) => void }) {
+function HotelCard({ rank, r, trip, onSaved, onFlex, showCity }: { rank: number; r: HotelResult; trip: Resp['trip']; onSaved: () => void; onFlex: (d: string) => void; showCity?: boolean }) {
   const [open, setOpen] = useState(false)
   const [saveState, setSaveState] = useState<'' | 'saving' | 'saved' | 'err'>('')
   const o = r.best as Option
@@ -272,7 +284,7 @@ function HotelCard({ rank, r, trip, onSaved, onFlex }: { rank: number; r: HotelR
     <div style={{ borderTop: '1px solid var(--sand)', paddingTop: 12, marginTop: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <p style={{ fontSize: 15, fontWeight: 600 }}>{rank}. {r.hotel.name}
+          <p style={{ fontSize: 15, fontWeight: 600 }}>{rank}. {r.hotel.name}{showCity ? `, ${r.hotel.city}` : ''}
             {o.burnsExpiringCents > 0 && <span style={{ marginLeft: 8, fontSize: 11, padding: '2px 8px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>Burns {money(o.burnsExpiringCents)} expiring</span>}
           </p>
           <OptionLine o={o} />

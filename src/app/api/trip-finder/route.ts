@@ -1,6 +1,7 @@
 /**
  * GET /api/trip-finder?city=Austin&check_in=2027-01-15&nights=2&charge_date=2026-11-29
  * GET /api/trip-finder?mode=burn&nights=2            (no city: where to burn credits)
+ * GET /api/trip-finder?city=all&check_in=...         (every library city for those dates)
  *
  * 1. Credits: hotel_credit_snapshot(charge_date), read live, minus amounts
  *    already planned on Trip Finder trips. Hotel credits count by charge date
@@ -27,17 +28,18 @@ export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
   const burn = sp.get('mode') === 'burn'
   const city = (sp.get('city') ?? '').trim()
+  const allCities = !burn && (!city || city.toLowerCase() === 'all' || city.toLowerCase() === 'all cities')
   const nights = Math.max(1, Math.min(30, parseInt(sp.get('nights') ?? '1', 10) || 1))
   const todayIso = isoDay(new Date())
   const chargeDate = sp.get('charge_date') || todayIso
   const checkIn = sp.get('check_in') || (burn ? chargeDate : '')
-  if (!DAY.test(chargeDate) || !DAY.test(checkIn) || (!burn && !city)) {
-    return NextResponse.json({ ok: false, error: 'Need city, check_in (YYYY-MM-DD) and nights' }, { status: 400 })
+  if (!DAY.test(chargeDate) || !DAY.test(checkIn)) {
+    return NextResponse.json({ ok: false, error: 'Need check_in (YYYY-MM-DD) and nights' }, { status: 400 })
   }
   const checkOut = addDays(checkIn, nights)
 
   let libQ = db.from('hotel_library').select('*').eq('active', true)
-  if (!burn) libQ = libQ.ilike('city', city)
+  if (!burn && !allCities) libQ = libQ.ilike('city', city)
 
   // Keep saved/booked trips in step with Monarch statement credits before reading holds.
   await db.rpc('reconcile_trip_allocations').then(() => null, () => null)
@@ -119,7 +121,7 @@ export async function GET(req: NextRequest) {
 
   // Empty state help: which cities the library does cover.
   let libraryCities: string[] = []
-  if (hotels.length === 0 || burn) {
+  if (hotels.length === 0 || burn || allCities) {
     const { data } = await db.from('hotel_library').select('city').eq('active', true)
     libraryCities = Array.from(new Set((data ?? []).map((r: { city: string }) => r.city))).sort()
   }
@@ -136,7 +138,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     mode: burn ? 'burn' : 'trip',
     libraryCities,
-    trip: { city: burn ? '' : city, checkIn, checkOut, nights, chargeDate },
+    trip: { city: burn ? '' : allCities ? 'All cities' : city, checkIn, checkOut, nights, chargeDate },
     credits: credits.sort((a, b) => a.priority - b.priority || a.period_end.localeCompare(b.period_end)),
     certs: certRows,
     results: burn ? burnList : results,

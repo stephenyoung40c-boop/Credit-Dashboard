@@ -272,7 +272,8 @@ export function rankOptions(
 
       const notes: string[] = []
       if (bookings.length > 1) notes.push(`${bookings.length} separate bookings, one card each. Ask the hotel to keep them separate so each keeps its perks.`)
-      if (bookings.some(b => b.selectCents > 0)) notes.push('Select Hotel credit stacks on this Edit booking (ends Dec 31, 2026).')
+      if (bookings.some(b => b.selectCents > 0)) notes.push('Select Hotel credit stacks on this Edit booking only at IHG, Omni, Montage, Pendry, Virgin, Minor or Pan Pacific (ends Dec 31, 2026).')
+      if (program === 'fhr' && checkIn && checkIn >= '2027-01-01' && bookings.some(b => b.nights === 1)) notes.push('Amex has not confirmed that a 1-night FHR stay in 2027 still earns the credit when booked in 2026. Safer: keep 1-night FHR stays inside 2026.')
       if (!rate.fresh) notes.push('Price is an old estimate. Check the portal before booking.')
       else if (rate.cashProxy && program !== 'citi_travel' && program !== 'csp_hotel') notes.push(`Cash rate used. Confirm the ${PROGRAM_LABEL[program]} price before booking.`)
       const oopEst = Math.max(0, total - creditsCents)

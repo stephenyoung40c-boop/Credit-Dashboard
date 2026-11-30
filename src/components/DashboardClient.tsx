@@ -37,6 +37,9 @@ interface Props {
   today:              string
 }
 
+type TabId = 'today' | 'credits' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'
+const TAB_IDS: TabId[] = ['today', 'credits', 'points', 'certs', 'hotels', 'finder', 'guide']
+
 // ── Helpers ────────────────────────────────────────────────────
 
 const fmt = (cents: number) =>
@@ -146,12 +149,13 @@ function CreditRow({ credit, onToggle, onSetUsed }: {
           ) : (
             <>
               <span
+                className="cc-pill"
                 onClick={e => { e.stopPropagation(); setEditing(v => !v) }}
                 style={partial
                   ? { ...pill, fontWeight: 700, background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }
                   : pill}
               >{partial ? '◐ Some used · edit' : 'Some used'}</span>
-              <span style={pill}>Mark used</span>
+              <span className="cc-pill" style={pill}>Mark used</span>
             </>
           )}
         </div>
@@ -194,20 +198,21 @@ function CardAccordion({ card, credits, onToggle, onSetUsed }: {
     <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden', marginBottom: 12 }}>
       {/* Header */}
       <div
+        className="cc-acc-head"
         onClick={() => setOpen(o => !o)}
         style={{
           display: 'flex', alignItems: 'center', gap: 12,
           padding: '16px 20px', cursor: 'pointer',
         }}
       >
-        <span style={{
+        <span className="cc-net" style={{
           fontSize: 11, fontWeight: 600, padding: '4px 10px',
           borderRadius: 999, background: badgeBg, color: '#E8DDD0', flexShrink: 0,
         }}>
           {card.network.toUpperCase()}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <p className="cc-acc-name" style={{ fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {card.display_name}
           </p>
           <p style={{ fontSize: 12, color: 'var(--bark)' }}>
@@ -311,7 +316,7 @@ function CreditsPage({ cards, credits, onToggle, onSetUsed, today }: {
         <p style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>
           Used this period
         </p>
-        <p className="fr" style={{ fontSize: 48, lineHeight: 1, marginTop: 4 }}>
+        <p className="fr cc-hero-num" style={{ fontSize: 48, lineHeight: 1, marginTop: 4 }}>
           {fmt(usedYtd)}
         </p>
         <p style={{ fontSize: 14, opacity: .6, marginTop: 4 }}>
@@ -659,14 +664,37 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
 // ── Main dashboard ─────────────────────────────────────────────
 
 export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today }: Props) {
-  const [tab, setTab] = useState<'today' | 'credits' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'>('today')
+  const [tab, setTab] = useState<TabId>('today')
   const [credits, setCredits] = useState(initialCredits)
   const [pointsAccounts, setPointsAccounts] = useState(initialPointsAccounts)
   const [pointTransactions, setPointTransactions] = useState(initialPointTx)
   const [certificates, setCertificates] = useState(initialCertificates)
   const [certBalanceTransactions, setCertBalanceTransactions] = useState(initialCertBalanceTx)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const router = useRouter()
+
+  // ── Tab ↔ URL hash: refresh keeps your tab, and /dashboard#finder deep-links ──
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.slice(1) as TabId
+      if (TAB_IDS.includes(h)) setTab(h)
+    }
+    fromHash()
+    window.addEventListener('hashchange', fromHash)
+    return () => window.removeEventListener('hashchange', fromHash)
+  }, [])
+
+  const go = useCallback((t: TabId) => {
+    setTab(t)
+    setMoreOpen(false)
+    try { window.history.replaceState(null, '', `#${t}`) } catch { /* ignore */ }
+    window.scrollTo({ top: 0 })
+  }, [])
+
+  const signOut = useCallback(async () => {
+    await fetch('/api/auth/login', { method: 'DELETE' })
+    window.location.href = '/login'
+  }, [])
 
   // ── Points tab: local optimistic updates, no page refresh ────
   const handleAccountUpdated = useCallback((account: PointsAccount) => {
@@ -759,54 +787,90 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
     }
   }, [credits])
 
-  const tabs = [
-    { id: 'today'   as const, label: 'Today',         icon: '🎯' },
-    { id: 'credits' as const, label: 'Credits',       icon: '💳' },
-    { id: 'points'  as const, label: 'Points',        icon: '⭐' },
-    { id: 'certs'   as const, label: 'Certificates',  icon: '🎟' },
-    { id: 'hotels'  as const, label: 'Hotel Tracker', icon: '🏨' },
-    { id: 'finder'  as const, label: 'Trip Finder',   icon: '🔎' },
-    { id: 'guide'   as const, label: 'Benefits Guide', icon: '📖' },
+  const tabs: { id: TabId; label: string; short: string; icon: string }[] = [
+    { id: 'today',   label: 'Today',          short: 'Today',   icon: '🎯' },
+    { id: 'credits', label: 'Credits',        short: 'Credits', icon: '💳' },
+    { id: 'points',  label: 'Points',         short: 'Points',  icon: '⭐' },
+    { id: 'certs',   label: 'Certificates',   short: 'Certs',   icon: '🎟' },
+    { id: 'hotels',  label: 'Hotel Tracker',  short: 'Hotels',  icon: '🏨' },
+    { id: 'finder',  label: 'Trip Finder',    short: 'Trips',   icon: '🔎' },
+    { id: 'guide',   label: 'Benefits Guide', short: 'Guide',   icon: '📖' },
   ]
+  const tabById = (id: TabId) => tabs.find(t => t.id === id)!
+  // Phone bottom bar: four main tabs + More
+  const barTabs: TabId[] = ['today', 'credits', 'hotels', 'finder']
+  const moreTabs: TabId[] = ['certs', 'points', 'guide']
+  const moreActive = moreTabs.includes(tab)
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 767px) {
-          .cc-sidebar { transform: translateX(-100%); position: fixed !important; z-index: 40; transition: transform .25s ease; height: 100vh !important; }
-          .cc-sidebar.open { transform: translateX(0); }
-          .cc-hamburger { display: flex !important; }
+          .cc-sidebar { display: none !important; }
+          .cc-topbar, .cc-tabbar { display: flex !important; }
+          .cc-page-title { display: none !important; }
+          .cc-main-inner { padding: 14px 14px calc(88px + env(safe-area-inset-bottom)) !important; }
+          .cc-topbar-spacer { height: calc(env(safe-area-inset-top) + 52px); }
+          .cc-pill { padding: 8px 12px !important; font-size: 12px !important; }
+          .cc-acc-head { padding: 14px 16px !important; gap: 10px !important; }
+          .cc-acc-name { white-space: normal !important; }
+          .cc-net { font-size: 9px !important; padding: 3px 7px !important; }
         }
-      `}</style>
+      ` }} />
 
-      {/* Hamburger — mobile only */}
-      <button
-        className="cc-hamburger"
-        onClick={() => setMobileNavOpen(true)}
-        aria-label="Open menu"
-        style={{
-          display: 'none', position: 'fixed', top: 14, left: 14, zIndex: 50,
-          background: '#fff', border: '1px solid var(--sand)', borderRadius: 8,
-          padding: '6px 8px', cursor: 'pointer', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="var(--ink)">
-          <rect y="3" width="18" height="2" rx="1" fill="currentColor"/>
-          <rect y="8" width="18" height="2" rx="1" fill="currentColor"/>
-          <rect y="13" width="18" height="2" rx="1" fill="currentColor"/>
-        </svg>
-      </button>
+      {/* Top bar — phone only */}
+      <header className="cc-topbar" style={{
+        display: 'none', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40,
+        alignItems: 'center', justifyContent: 'space-between',
+        padding: 'calc(env(safe-area-inset-top) + 10px) 16px 10px',
+        background: 'rgba(245,241,234,.92)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+        borderBottom: '1px solid var(--sand)',
+      }}>
+        <h1 className="fr" style={{ fontSize: 22, color: 'var(--ink)' }}>{tabById(tab).label}</h1>
+        <span style={{ fontSize: 11, color: 'var(--bark)', letterSpacing: '.04em' }}>Katie &amp; Stephen</span>
+      </header>
 
-      {/* Backdrop — mobile only */}
-      {mobileNavOpen && (
-        <div
-          onClick={() => setMobileNavOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 30 }}
-        />
+      {/* Bottom tab bar — phone only */}
+      <nav className="cc-tabbar" aria-label="Sections" style={{
+        display: 'none', position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
+        background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+        borderTop: '1px solid var(--sand)', paddingBottom: 'env(safe-area-inset-bottom)',
+      }}>
+        {[...barTabs.map(id => ({ id, active: tab === id, onClick: () => go(id), icon: tabById(id).icon, label: tabById(id).short })),
+          { id: 'more', active: moreActive || moreOpen, onClick: () => setMoreOpen(o => !o), icon: '⋯', label: moreActive ? tabById(tab).short : 'More' },
+        ].map(b => (
+          <button key={b.id} onClick={b.onClick} aria-current={b.active ? 'page' : undefined} style={{
+            flex: 1, minHeight: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+            background: 'transparent', border: 'none', cursor: 'pointer',
+            color: b.active ? 'var(--ox)' : 'var(--bark)', fontSize: 11, fontWeight: b.active ? 700 : 500,
+          }}>
+            <span style={{ fontSize: 20, lineHeight: 1, opacity: b.active ? 1 : .75 }}>{b.icon}</span>
+            {b.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* More sheet — phone only */}
+      {moreOpen && (
+        <>
+          <div onClick={() => setMoreOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 41 }} />
+          <div role="dialog" aria-label="More" style={{
+            position: 'fixed', left: 8, right: 8, zIndex: 42,
+            bottom: 'calc(66px + env(safe-area-inset-bottom))',
+            background: '#fff', borderRadius: 16, border: '1px solid var(--sand)', padding: 8,
+            boxShadow: '0 10px 30px rgba(0,0,0,.15)',
+          }}>
+            {moreTabs.map(id => (
+              <NavItem key={id} label={tabById(id).label} icon={tabById(id).icon} active={tab === id} onClick={() => go(id)} />
+            ))}
+            <div style={{ borderTop: '1px solid var(--sand)', margin: '6px 4px' }} />
+            <NavItem label="Sign out" icon="↩" active={false} onClick={signOut} />
+          </div>
+        </>
       )}
 
-      {/* Sidebar */}
-      <aside className={`cc-sidebar${mobileNavOpen ? ' open' : ''}`} style={{
+      {/* Sidebar — tablet / desktop */}
+      <aside className="cc-sidebar" style={{
         width: 220, minHeight: '100vh', background: '#fff',
         borderRight: '1px solid var(--sand)', display: 'flex',
         flexDirection: 'column', flexShrink: 0,
@@ -823,13 +887,13 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
               label={t.label}
               icon={t.icon}
               active={tab === t.id}
-              onClick={() => { setTab(t.id); setMobileNavOpen(false) }}
+              onClick={() => go(t.id)}
             />
           ))}
         </nav>
         <div style={{ padding: 12, borderTop: '1px solid var(--sand)' }}>
           <button
-            onClick={async () => { await fetch('/api/auth/login', { method: 'DELETE' }); window.location.href = '/login' }}
+            onClick={signOut}
             style={{
               width: '100%', padding: '8px 0', borderRadius: 8,
               background: 'transparent', border: '1px solid var(--sand)',
@@ -842,16 +906,18 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
       </aside>
 
       {/* Main */}
-      <main style={{ flex: 1, overflowY: 'auto', minWidth: 0 }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px 48px' }}>
-          <div style={{ marginBottom: 32 }}>
+      <main style={{ flex: 1, minWidth: 0 }}>
+        <div className="cc-main-inner" style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px 48px' }}>
+          <div className="cc-page-title" style={{ marginBottom: 32 }}>
             <h1 className="fr" style={{ fontSize: 28 }}>
-              {tabs.find(t => t.id === tab)?.label}
+              {tabById(tab).label}
             </h1>
           </div>
+          {/* clears the fixed phone top bar */}
+          <div className="cc-topbar-spacer" />
 
           {tab === 'today' && (
-            <HotelBurnPanel cards={cards} credits={credits} today={today} onPlan={() => setTab('finder')} />
+            <HotelBurnPanel cards={cards} credits={credits} today={today} onPlan={() => go('finder')} />
           )}
           {tab === 'today' && (
             <TodayPage cards={cards} credits={credits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />

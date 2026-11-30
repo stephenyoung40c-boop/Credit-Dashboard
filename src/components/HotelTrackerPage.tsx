@@ -570,8 +570,8 @@ function CardPicker({ options, onPick, onCancel, busy, inp, btnGhost }: {
     return <p style={{ fontSize: 12, color: '#dc2626' }}>No card has this credit open right now.</p>
   }
   return (
-    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-      <select value={sel} onChange={e => setSel(e.target.value)} style={{ ...inp, width: 220 }}>
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+      <select className="cc-fill" value={sel} onChange={e => setSel(e.target.value)} style={{ ...inp, width: 220 }}>
         <option value="">Choose a card…</option>
         {options.map(o => (
           <option key={o.credit.card_id} value={o.credit.card_id}>
@@ -612,7 +612,7 @@ function NewWeekendForm({ onDone, onCancel, inp, btn, btnGhost }: {
 
   return (
     <form onSubmit={submit} style={{ background: '#fff', border: '1px solid var(--sand)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+      <div className="cc-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
         <input required placeholder="Short id (e.g. jan9)" value={id} onChange={e => setId(e.target.value)} style={inp} />
         <input required placeholder="Label (e.g. Jan 9–11)" value={label} onChange={e => setLabel(e.target.value)} style={inp} />
         <input placeholder="Sub (optional)" value={sub} onChange={e => setSub(e.target.value)} style={inp} />
@@ -657,7 +657,7 @@ function AddStayForm({ weekendId, onDone, onCancel, inp, btn, btnGhost }: {
 
   return (
     <form onSubmit={submit} style={{ background: '#fff', border: '1px solid var(--sand)', borderRadius: 12, padding: 16, marginTop: 8 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div className="cc-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <input required placeholder="City" value={form.city} onChange={e => set('city', e.target.value)} style={inp} />
         <input required placeholder="Hotel name" value={form.hotel_name} onChange={e => set('hotel_name', e.target.value)} style={inp} />
         <select value={form.program} onChange={e => set('program', e.target.value)} style={inp}>

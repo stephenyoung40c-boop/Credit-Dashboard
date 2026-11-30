@@ -161,7 +161,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
     const editing = editingId === credit.id && !used
     return (
       <>
-      <div style={{
+      <div className={`q-row${nested ? ' q-nested' : ''}`} style={{
         display: 'flex', alignItems: 'center', gap: 12,
         padding: nested ? '10px 16px 10px 40px' : '12px 16px',
         background: used ? 'rgba(22,101,52,.05)' : (nested ? '#fbf9f5' : '#fff'),
@@ -175,7 +175,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
           {used ? '✓ Used' : days === 0 ? 'Today!' : `${days}${st.label}`}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{
+          <p className="q-name" style={{
             fontSize: 14, fontWeight: 500,
             textDecoration: used ? 'line-through' : 'none',
             color: used ? 'var(--bark)' : 'var(--ink)',
@@ -192,16 +192,16 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
             )}
           </p>
         </div>
-        <span style={{ fontSize: 14, fontWeight: 600, flexShrink: 0 }}>
+        <span className="q-amt" style={{ fontSize: 14, fontWeight: 600, flexShrink: 0 }}>
           {fmtAmount(credit.remaining_cents > 0 ? credit.remaining_cents : credit.amount_cents)}
         </span>
         {used ? (
-          <button onClick={() => handleUndo(credit.id)} style={{
+          <button className="q-undo" onClick={() => handleUndo(credit.id)} style={{
             fontSize: 12, padding: '6px 12px', borderRadius: 8, cursor: 'pointer',
             background: 'transparent', border: '1px solid var(--sand)', color: 'var(--bark)', flexShrink: 0,
           }}>Undo</button>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
+          <div className="q-actions" style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
             <button onClick={() => handleUse(credit.id)} style={{
               fontSize: 12, fontWeight: 600, padding: '6px 12px', borderRadius: 8, cursor: 'pointer',
               background: 'var(--ox)', border: 'none', color: '#fff',
@@ -230,6 +230,20 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
 
   return (
     <div>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 767px) {
+          .q-row { flex-wrap: wrap; row-gap: 8px !important; padding: 12px 14px !important; }
+          .q-row.q-nested { padding-left: 28px !important; }
+          .q-row .q-name { white-space: normal !important; }
+          .q-row .q-actions { flex-direction: row !important; width: 100%; gap: 8px !important; padding-left: 76px; }
+          .q-row .q-actions button { flex: 1; min-height: 40px; font-size: 13px !important; }
+          .q-row .q-undo { min-height: 40px; }
+          .roi-head { grid-template-columns: 1fr 1fr 1fr !important; }
+          .roi-head > :first-child { display: none; }
+          .roi-row { grid-template-columns: 1fr 1fr 1fr !important; row-gap: 4px; }
+          .roi-row .roi-name { grid-column: 1 / -1; white-space: normal !important; font-weight: 500; }
+        }
+      ` }} />
       {/* ── Scoreboard ──────────────────────────────────────── */}
       <div style={{
         display: 'grid', gap: 12, marginBottom: 24,
@@ -299,7 +313,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
                   {soonest.days === 0 ? 'Today!' : `${soonest.days}${st.label}`}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{
+                  <p className="q-name" style={{
                     fontSize: 14, fontWeight: 500, color: 'var(--ink)',
                     whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                   }}>
@@ -326,7 +340,7 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
         Has each card paid for itself this year?
       </p>
       <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden' }}>
-        <div style={{
+        <div className="roi-head" style={{
           display: 'grid', gridTemplateColumns: '1fr 80px 80px 90px',
           padding: '10px 16px', fontSize: 11, fontWeight: 600, color: 'var(--bark)',
           textTransform: 'uppercase', letterSpacing: '.05em', borderBottom: '1px solid var(--sand)',
@@ -337,15 +351,15 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
           <span style={{ textAlign: 'right' }}>Net</span>
         </div>
         {cardRoi.map(({ card, captured, fee, net }) => (
-          <div key={card.id} style={{
+          <div key={card.id} className="roi-row" style={{
             display: 'grid', gridTemplateColumns: '1fr 80px 80px 90px',
             padding: '11px 16px', fontSize: 13, borderTop: '1px solid var(--sand)',
             alignItems: 'center',
           }}>
-            <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span className="roi-name" style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {card.display_name}
               <span style={{ color: 'var(--bark)', fontSize: 11 }}>
-                {' '}· {card.owner === 'katie' ? 'K' : 'S'}
+                {' '}· {card.owner === 'katie' ? 'Katie' : 'Stephen'}{card.last4 && !card.display_name.includes(card.last4) ? ` ···${card.last4}` : ''}
               </span>
             </span>
             <span style={{ textAlign: 'right', color: 'var(--bark)' }}>{fmt(fee)}</span>

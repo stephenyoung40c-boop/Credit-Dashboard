@@ -334,7 +334,7 @@ export default function PointsPage({
         <p style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>
           Total points value
         </p>
-        <p className="fr" style={{ fontSize: 48, lineHeight: 1, marginTop: 4 }}>{fmtUsd(totalValue)}</p>
+        <p className="fr cc-hero-num" style={{ fontSize: 48, lineHeight: 1, marginTop: 4 }}>{fmtUsd(totalValue)}</p>
         <p style={{ fontSize: 14, opacity: .6, marginTop: 4 }}>
           across {pointsAccounts.length} account{pointsAccounts.length !== 1 ? 's' : ''}
         </p>

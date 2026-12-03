@@ -286,12 +286,13 @@ const BAG_ROWS: string[][] = [
   ['Frontier',  '2', '2 each', 'None', 'None'],
   ['Spirit',    '2', '2 each', 'None', 'None'],
   ['Allegiant', '2 × 99 lb', '2 each', 'None', 'None'],
-  ['Alaska / Hawaiian', '2–5', 'Confirm', 'None', '5 × 70 lb'],
+  ['Alaska', '5', 'None (orders only)', 'None', '5'],
+  ['Hawaiian', '2', '2 each', 'None', 'Not stated'],
   ['American',  '3 × 50 lb', 'None', 'None', '5 × 100 lb'],
   ['Delta',     '2 × 50 lb', 'None', 'None', 'None'],
   ['Europe (LOT, Lufthansa, BA, etc.)', 'None', 'None', 'None', 'None'],
 ]
-const BAG_NOTE = 'You on orders: 5 bags on United, JetBlue, American, Delta, Alaska. Own flights only, no partner legs. JetBlue: call to add. In Europe your bags only work on Delta (incl. Air France/KLM) or United/American-operated flights.'
+const BAG_NOTE = 'You on orders: 5 bags on United, JetBlue, American, Delta, Alaska. Own flights only, no partner legs. JetBlue: call to add. Alaska’s and Hawaiian’s pages disagree; confirm at check-in. In Europe your bags only work on Delta (incl. Air France/KLM) or United/American-operated flights.'
 
 export function BagTable() {
   const cell = (i: number, row?: boolean): CSSProperties => ({
@@ -300,7 +301,7 @@ export function BagTable() {
     color: !row ? 'var(--bark)' : i === 0 ? 'var(--ink)' : 'var(--ink)',
   })
   const tone = (v: string, i: number): string | undefined =>
-    i === 0 ? undefined : v === 'None' ? 'var(--bark)' : v === 'Confirm' ? '#92400e' : i >= 2 ? '#166534' : undefined
+    i === 0 ? undefined : v === 'None' ? 'var(--bark)' : v === 'Not stated' || v.startsWith('None') ? 'var(--bark)' : v === 'Confirm' ? '#92400e' : i >= 2 ? '#166534' : undefined
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 340 }}>

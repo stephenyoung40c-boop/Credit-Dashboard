@@ -81,8 +81,12 @@ const PROGRAMS: Program[] = [
       { name: 'Oura', value: '$200 / calendar year',
         how: 'Enroll, then buy an Oura Ring at ouraring.com with the card.' },
       { name: 'Airline Incidentals', value: '$200 / calendar year',
-        how: 'Select one airline per year in the Amex account. Bags, seat fees, lounge passes, etc.',
-        rules: ['Tickets don’t count. Pick the airline in January — limited changes.'] },
+        how: 'Select one airline per card in the Amex account: Alaska, American, Delta, Hawaiian, JetBlue, Southwest, Spirit or United. Checked bags, overweight bags, in-flight food, change fees, lounge day passes.',
+        rules: [
+          'Tickets, upgrades, Wi-Fi and fees charged by a partner airline don’t count.',
+          'Change the airline once a year, in January. Each Platinum picks its own.',
+          'Military bag rules below: pick for the trips military rules won’t cover (Katie flying alone).',
+        ] },
       { name: 'CLEAR+', value: '$219 / calendar year', flag: 'changed',
         how: 'Pay CLEAR+ membership with the card.' },
       { name: 'Global Entry / TSA PreCheck', value: '$120 every 4 yrs',
@@ -273,6 +277,53 @@ function ProgramCard({ p, held }: { p: Program; held: Card[] }) {
   )
 }
 
+// ── Military bag rules (checked Dec 3, 2026 on each airline's own site) ──
+const BAGS_CHECKED = 'Dec 3, 2026'
+const BAG_RULES: { airline: string; you: string; katie: string; good?: boolean }[] = [
+  { airline: 'United', you: 'Leisure 3 × 70 lb · Orders 5 × 100 lb', katie: 'Free on your reservation (3 × 70 lb). Alone: only with orders.', good: true },
+  { airline: 'JetBlue', you: 'Leisure 2 × 50 lb · Orders 5 × 99 lb', katie: 'Free on your reservation. Call JetBlue to add.', good: true },
+  { airline: 'Southwest', you: 'No bag fees up to 100 lb', katie: 'Free with you; pays when flying without you.', good: true },
+  { airline: 'Alaska / Hawaiian', you: 'Leisure up to 5 free · Orders 5 × 70 lb', katie: '2 free with you per Hawaiian’s page; Alaska’s US page says orders. Confirm.' },
+  { airline: 'Frontier · Spirit', you: '2 checked + carry-on', katie: 'Free only traveling with you (ID.me).', good: true },
+  { airline: 'Allegiant', you: '2 checked + carry-on (domestic)', katie: 'Free on your reservation; she shows DD 1173.', good: true },
+  { airline: 'American', you: 'Leisure 3 × 50 lb · Orders 5 × 100 lb', katie: 'Only on orders. Not on leisure, even with you.' },
+  { airline: 'Delta', you: 'Leisure 2 × 50 lb · Orders 5 × 100 lb', katie: 'Not covered. Your bags also work on AF/KLM/Virgin on a Delta ticket.' },
+  { airline: 'European airlines', you: 'No military policy (LOT, Lufthansa, BA, AF/KLM, Icelandair, Condor, Turkish, Ryanair, Wizz, easyJet)', katie: 'Normal fare rules. Light/Basic/Saver fares = no checked bag.' },
+]
+
+function MilitaryBagsCard() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden', marginBottom: 12 }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        width: '100%', textAlign: 'left', padding: '16px 20px', background: 'transparent', border: 'none',
+        cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+      }}>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>Military bag rules by airline</p>
+          <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>Katie gets free bags only on your reservation · checked {BAGS_CHECKED}</p>
+        </div>
+        <span style={{ color: 'var(--bark)', transform: open ? 'rotate(180deg)' : '', transition: 'transform .2s' }}>▾</span>
+      </button>
+      {open && (
+        <div style={{ borderTop: '1px solid var(--sand)' }}>
+          <p style={{ fontSize: 12, color: 'var(--bark)', padding: '8px 20px 0' }}>• Bring your CAC (and orders). Perks apply on the airline’s own flights only; a partner leg drops to normal rules.</p>
+          <p style={{ fontSize: 12, color: 'var(--bark)', padding: '4px 20px 0' }}>• Katie flying alone on leisure: no airline gives free bags. That’s what the Amex airline credit is for.</p>
+          {BAG_RULES.map(r => (
+            <div key={r.airline} style={{ padding: '12px 20px', borderBottom: '1px solid var(--sand)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{r.airline}</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--ox)' }}>{r.you}</p>
+              </div>
+              <p style={{ fontSize: 13, color: r.good ? '#166534' : 'var(--ink)', marginTop: 4 }}>Katie &amp; kids: {r.katie}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function BenefitsGuidePage({ cards }: { cards: Card[] }) {
   const rows = useMemo(() => PROGRAMS
     .map(p => ({ p, held: cards.filter(p.match) }))
@@ -290,6 +341,7 @@ export default function BenefitsGuidePage({ cards }: { cards: Card[] }) {
         <p style={{ fontSize: 11, color: 'var(--bark)', marginTop: 10 }}>Last audited {AUDITED}. Verify terms in the issuer app before relying on an edge case.</p>
       </div>
       {rows.map(({ p, held }) => <ProgramCard key={p.id} p={p} held={held} />)}
+      <MilitaryBagsCard />
     </div>
   )
 }

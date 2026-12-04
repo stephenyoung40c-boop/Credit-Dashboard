@@ -7,6 +7,7 @@ import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
 import { computePeriodKey, computeCardmemberPeriodKey, PeriodType, PERIOD_MULTIPLIER } from '@/lib/period-key'
 import DashboardClient from '@/components/DashboardClient'
+import type { TripProtection } from '@/components/TodayPage'
 import type { Card, Credit, UsageLog, Certificate, CertRedemption, CertBalanceTransaction, PointsAccount, PointTransaction } from '@/types/db'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,7 @@ export default async function DashboardPage() {
     { data: certBalanceTx },
     { data: hotelLibrary },
     { data: lastSyncRows },
+    { data: tripProtection },
   ] = await Promise.all([
     db.from('cards').select('*').eq('active', true).order('owner').order('created_at'),
     db.from('credits').select('*, cards(anniversary_month,anniversary_day)')
@@ -45,6 +47,7 @@ export default async function DashboardPage() {
     db.from('cert_balance_transactions').select('*').order('occurred_on', { ascending: false }) as unknown as Promise<{ data: CertBalanceTransaction[] | null }>,
     db.from('hotel_library').select('*').eq('active', true).order('city').order('name'),
     (db as any).from('monarch_sync_runs').select('ran_at').order('ran_at', { ascending: false }).limit(1),
+    db.from('v_trip_protection' as never).select('*').order('check_in') as unknown as Promise<{ data: TripProtection[] | null }>,
   ])
 
   // ── Attach period state to each credit ──────────────────────
@@ -115,6 +118,7 @@ export default async function DashboardPage() {
       hotelWeekends={hotelWeekends ?? []}
       hotelBookings={hotelBookings ?? []}
       hotelLibrary={hotelLibrary ?? []}
+      tripProtection={tripProtection ?? []}
       pointsAccounts={pointsAccounts ?? []}
       pointTransactions={(pointTx ?? []) as PointTransaction[]}
       certBalanceTransactions={(certBalanceTx ?? []) as CertBalanceTransaction[]}

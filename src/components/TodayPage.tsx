@@ -18,6 +18,35 @@ import type { PeriodType } from '@/lib/period-key'
 import PartialUseEditor from '@/components/PartialUseEditor'
 import { HIDDEN_ON_TODAY } from '@/lib/today-hidden'
 
+
+export type TripProtection = {
+  id: string
+  booking_type: string
+  hotel_name: string | null
+  city: string | null
+  check_in: string | null
+  check_out: string | null
+  total_cents: number | null
+  credits_used_cents: number | null
+  uncovered_fees_cents: number | null
+  uncovered_fees_detail: string | null
+  refundable: boolean | null
+  cancel_deadline: string | null
+  days_to_cancel_deadline: number | null
+  insurance_notes: string | null
+  price_drop_cents: number | null
+  claim_deadline: string | null
+  stage: 'pretrip_due' | 'posttrip_due' | 'cancel_window_closing' | 'upcoming' | 'past'
+}
+
+const STAGE_LABEL: Record<TripProtection['stage'], { text: string; bg: string; fg: string }> = {
+  cancel_window_closing: { text: 'Cancel window closing', bg: '#fee2e2', fg: '#991b1b' },
+  pretrip_due:           { text: 'Trip soon', bg: '#fef3c7', fg: '#92400e' },
+  posttrip_due:          { text: 'Check credits posted', bg: '#e0e7ff', fg: '#3730a3' },
+  upcoming:              { text: 'Upcoming', bg: '#f1f5f9', fg: '#475569' },
+  past:                  { text: 'Past', bg: '#f1f5f9', fg: '#475569' },
+}
+
 const fmt = (cents: number) => '$' + Math.round(cents / 100).toLocaleString()
 const fmtAmount = (cents: number) => {
   const d = cents / 100
@@ -39,9 +68,10 @@ type QueueItem = {
 }
 
 
-export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: todayStr }: {
+export default function TodayPage({ cards, credits, trips = [], onToggle, onSetUsed, today: todayStr }: {
   cards: Card[]
   credits: EnrichedCredit[]
+  trips?: TripProtection[]
   onToggle: (id: string, used: boolean) => void
   onSetUsed: (id: string, usedCents: number) => void
   today: string
@@ -260,6 +290,54 @@ export default function TodayPage({ cards, credits, onToggle, onSetUsed, today: 
           </div>
         ))}
       </div>
+
+      {/* ── Trips: protection, deadlines, price drops ─────── */}
+      {trips.filter(t => t.stage !== 'past').length > 0 && (
+        <>
+          <h2 className="fr" style={{ fontSize: 20, marginBottom: 4 }}>Trips</h2>
+          <p style={{ fontSize: 13, color: 'var(--bark)', marginBottom: 16 }}>
+            Free-cancel deadlines, fees the credits won&apos;t cover, price drops and post-trip checks.
+          </p>
+          <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden', marginBottom: 32 }}>
+            {trips.filter(t => t.stage !== 'past').map((t, i) => {
+              const st = STAGE_LABEL[t.stage]
+              const ci = t.check_in ? new Date(t.check_in + 'T12:00:00') : null
+              const cancel = t.cancel_deadline ? new Date(t.cancel_deadline) : null
+              const parts: string[] = []
+              if (ci) parts.push(dateFmt(ci))
+              if (t.refundable === false) parts.push('nonrefundable')
+              else if (cancel && cancel > today) parts.push(`free cancel until ${cancel.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`)
+              else if (t.refundable == null && !cancel) parts.push('cancel terms not recorded')
+              if (t.uncovered_fees_cents) parts.push(`${fmtAmount(t.uncovered_fees_cents)} not covered${t.uncovered_fees_detail ? ' (' + t.uncovered_fees_detail + ')' : ''}`)
+              if (t.claim_deadline) parts.push(`claim by ${dateFmt(new Date(t.claim_deadline + 'T12:00:00'))}`)
+              const drop = t.price_drop_cents && t.price_drop_cents >= 2500 ? t.price_drop_cents : 0
+              return (
+                <div key={t.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
+                  borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
+                }}>
+                  <span style={{
+                    fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999,
+                    background: drop ? '#dcfce7' : st.bg, color: drop ? '#166534' : st.fg,
+                    flexShrink: 0, minWidth: 64, textAlign: 'center',
+                  }}>
+                    {drop ? `Dropped ${fmt(drop)}` : st.text}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {t.hotel_name ?? t.booking_type}{t.city ? ` · ${t.city}` : ''}
+                    </p>
+                    <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 1 }}>{parts.join(' · ')}</p>
+                  </div>
+                  {t.total_cents != null && (
+                    <span style={{ fontSize: 14, fontWeight: 600, flexShrink: 0 }}>{fmtAmount(t.total_cents)}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
 
       {/* ── Action queue ────────────────────────────────────── */}
       <h2 className="fr" style={{ fontSize: 20, marginBottom: 4 }}>Use it or lose it</h2>

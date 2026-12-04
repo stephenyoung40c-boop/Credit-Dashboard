@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation'
 import type { Card, Certificate, CertRedemption, CertBalanceTransaction, HotelWeekend, HotelBooking, HotelLibrary, PointsAccount, PointTransaction } from '@/types/db'
 import type { EnrichedCredit } from '@/types/enriched'
 import TodayPage from '@/components/TodayPage'
+import type { TripProtection } from '@/components/TodayPage'
 import PointsPage from '@/components/PointsPage'
 import BalanceCertRow from '@/components/BalanceCertRow'
 import HotelTrackerPage from '@/components/HotelTrackerPage'
@@ -35,6 +36,7 @@ interface Props {
   hotelWeekends:      HotelWeekend[]
   hotelBookings:      HotelBooking[]
   hotelLibrary:       HotelLibrary[]
+  tripProtection:     TripProtection[]
   pointsAccounts:     PointsAccount[]
   pointTransactions:  PointTransaction[]
   today:              string
@@ -689,7 +691,7 @@ function SyncLine({ lastSync, today }: { lastSync: string | null; today: string 
   )
 }
 
-export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today, lastSync }: Props) {
+export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, tripProtection, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today, lastSync }: Props) {
   const [tab, setTab] = useState<TabId>('today')
   const [credits, setCredits] = useState(initialCredits)
   const [pointsAccounts, setPointsAccounts] = useState(initialPointsAccounts)
@@ -1003,7 +1005,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
             <HotelBurnPanel cards={viewCards} credits={viewCredits} today={today} onPlan={() => go('finder')} />
           )}
           {tab === 'today' && (
-            <TodayPage cards={viewCards} credits={viewCredits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
+            <TodayPage cards={viewCards} credits={viewCredits} trips={tripProtection} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
           )}
           {tab === 'today' && <AlertsToggle who={who} />}
           {tab === 'credits' && (

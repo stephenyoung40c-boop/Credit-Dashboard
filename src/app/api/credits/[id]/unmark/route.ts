@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -28,7 +29,7 @@ export async function POST(
     return NextResponse.json({ ok: false, error: 'Credit not found' }, { status: 404 })
   }
 
-  const today = new Date()
+  const today = centralToday()
   const pType = credit.period_type as PeriodType
   let periodKey: string
 

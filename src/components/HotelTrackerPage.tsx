@@ -359,8 +359,8 @@ function OverviewList({
             onClick={() => onOpen(w.id)}
             style={{
               display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer',
-              background: booked.length > 0 ? 'linear-gradient(180deg,#f4ead8,#fff 65%)' : '#fff',
-              border: `1px solid ${booked.length > 0 ? '#a9824e' : 'var(--sand)'}`,
+              background: booked.length > 0 ? 'linear-gradient(180deg,#eef1f6,#fff 65%)' : '#fff',
+              border: `1px solid ${booked.length > 0 ? '#162e51' : 'var(--sand)'}`,
               borderRadius: 12, padding: '14px 18px', marginBottom: 10,
             }}
           >
@@ -519,7 +519,7 @@ function HotelCard({
     <details style={{
       border: '1px solid var(--sand)', borderRadius: 12, marginBottom: 8, overflow: 'hidden',
       boxShadow: `inset 3px 0 0 ${color}`,
-      ...(h.booked ? { borderColor: '#a9824e', background: 'linear-gradient(180deg,#f4ead8,#fff 65%)' } : { background: '#fff' }),
+      ...(h.booked ? { borderColor: '#162e51', background: 'linear-gradient(180deg,#eef1f6,#fff 65%)' } : { background: '#fff' }),
     }}>
       <summary style={{
         listStyle: 'none', cursor: 'pointer', userSelect: 'none',
@@ -567,7 +567,7 @@ function HotelCard({
               </div>
             )}
             {h.notes && <p style={{ fontSize: 12, color: 'var(--ink)', marginTop: 8 }}>{h.notes}</p>}
-            {h.offer && <p style={{ fontSize: 11, color: '#a9824e', marginTop: 6 }}>{h.offer}</p>}
+            {h.offer && <p style={{ fontSize: 11, color: '#162e51', marginTop: 6 }}>{h.offer}</p>}
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <p style={{ fontSize: 12, color: 'var(--bark)' }}>Total <b style={{ color: 'var(--ink)' }}>{fmt(h.total_cents)}</b></p>

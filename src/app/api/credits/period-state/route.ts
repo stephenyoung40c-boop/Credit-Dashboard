@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 })
   }
 
-  const today = new Date()
+  const today = centralToday()
 
   // Load all active credits with their card anniversary dates
   const { data: credits, error: cErr } = await db

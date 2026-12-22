@@ -2,6 +2,7 @@
  * Dashboard — server component, fetches data on every request.
  * Renders the full single-page shell; tab switching is client-side.
  */
+import { centralToday } from '@/lib/central-today'
 import { redirect } from 'next/navigation'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -16,7 +17,7 @@ export default async function DashboardPage() {
   const auth = await isAuthenticated()
   if (!auth) redirect('/login')
 
-  const today = new Date()
+  const today = centralToday()
 
   // ── Parallel data load ──────────────────────────────────────
   const [

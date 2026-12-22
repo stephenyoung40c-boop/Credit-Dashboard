@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import webpush from 'web-push'
 import { db } from '@/lib/supabase'
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   if (!pub || !priv) return NextResponse.json({ ok: false, error: 'Alerts not set up' }, { status: 503 })
   webpush.setVapidDetails('https://credit-dashboard-v4.vercel.app', pub, priv)
 
-  const items = await expiringCredits(new Date())
+  const items = await expiringCredits(centralToday())
   if (items.length === 0) return NextResponse.json({ ok: true, sent: 0 })
 
   const { data: subs, error } = await (db as any).from('push_subscriptions').select('*')

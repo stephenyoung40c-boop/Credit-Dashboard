@@ -34,7 +34,7 @@ export default function PartialUseEditor({ amountCents, usedCents, onSave, onCan
       onClick={e => e.stopPropagation()}
       style={{
         display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-        padding: `10px 16px 12px ${indent}px`, background: '#fdf8f2',
+        padding: `10px 16px 12px ${indent}px`, background: '#f3f3f4',
         borderTop: '1px dashed var(--sand)',
       }}
     >

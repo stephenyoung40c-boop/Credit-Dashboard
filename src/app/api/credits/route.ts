@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/supabase'
 import { computePeriodKey, computeCardmemberPeriodKey, PeriodType } from '@/lib/period-key'
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const now = new Date()
+    const now = centralToday()
 
     const [cardsRes, creditsRes, usageRes] = await Promise.all([
       db.from('cards').select('id, owner, display_name, last4, active').eq('active', true),

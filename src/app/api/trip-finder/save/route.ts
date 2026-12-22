@@ -8,6 +8,7 @@
  * Trip Finder holds back planned + committed only, so a credit is never counted twice.
  * Nothing here books or pays for anything.
  */
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -73,7 +74,7 @@ export async function PATCH(req: NextRequest) {
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   for (const r of (rows ?? []) as Array<{ certificate_id: string | null; period_key: string | null }>) {
     if (r.certificate_id) {
-      const year = parseInt(r.period_key ?? '', 10) || new Date().getFullYear()
+      const year = parseInt(r.period_key ?? '', 10) || centralToday().getFullYear()
       await db.from('cert_redemptions').upsert({ certificate_id: r.certificate_id, year, redeemed_at: now } as never,
         { onConflict: 'certificate_id,year' })
     }

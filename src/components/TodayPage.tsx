@@ -184,7 +184,7 @@ export default function TodayPage({ cards, credits, trips = [], onToggle, onSetU
       <div className={`q-row${nested ? ' q-nested' : ''}`} style={{
         display: 'flex', alignItems: 'center', gap: 12,
         padding: nested ? '10px 16px 10px 40px' : '12px 16px',
-        background: used ? 'rgba(22,101,52,.05)' : (nested ? '#fbf9f5' : '#fff'),
+        background: used ? 'rgba(22,101,52,.05)' : (nested ? '#f8f8fa' : '#fff'),
         borderTop: '1px solid var(--sand)',
       }}>
         <span style={{
@@ -313,7 +313,7 @@ export default function TodayPage({ cards, credits, trips = [], onToggle, onSetU
               const drop = t.price_drop_cents && t.price_drop_cents >= 2500 ? t.price_drop_cents : 0
               return (
                 <div key={t.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
+                  display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '6px 12px', padding: '14px 16px',
                   borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
                 }}>
                   <span style={{
@@ -323,8 +323,8 @@ export default function TodayPage({ cards, credits, trips = [], onToggle, onSetU
                   }}>
                     {drop ? `Dropped ${fmt(drop)}` : st.text}
                   </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                    <p style={{ fontSize: 15, fontWeight: 600 }}>
                       {t.hotel_name ?? t.booking_type}{t.city ? ` · ${t.city}` : ''}
                     </p>
                     <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 1 }}>{parts.join(' · ')}</p>
@@ -367,7 +367,7 @@ export default function TodayPage({ cards, credits, trips = [], onToggle, onSetU
                   display: 'flex', alignItems: 'center', gap: 12,
                   padding: '12px 16px', cursor: 'pointer',
                   borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
-                  background: open ? '#fdf8f2' : '#fff',
+                  background: open ? '#eef1f6' : '#fff',
                 }}
               >
                 <span style={{

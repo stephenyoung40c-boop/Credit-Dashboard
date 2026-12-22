@@ -12,39 +12,36 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#F5F1EA',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Inter:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
         <style dangerouslySetInnerHTML={{ __html: `
           *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+          /* Shared family look (phone-apps/shared/theme.css): white, navy, serif titles, the phone's own fonts */
           :root {
-            --canvas: #F5F1EA;
-            --ink:    #1C1917;
-            --ox:     #6B1A1A;
-            --terra:  #B85C38;
-            --sand:   #D4C5A9;
-            --bark:   #8B7355;
+            --canvas: #f5f5f7;
+            --ink:    #14171c;
+            --ox:     #162e51;
+            --terra:  #2f5f9e;
+            --sand:   #dfe2e8;
+            --bark:   #5b6270;
           }
           html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
           body {
-            font-family: 'Inter', system-ui, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
             background: var(--canvas);
             color: var(--ink);
             min-height: 100vh;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
           }
-          .fr { font-family: 'Fraunces', Georgia, serif; font-weight: 300; }
+          .fr { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -.015em; }
+          button, input, select, textarea { font-family: inherit; }
           button, [role=button] { touch-action: manipulation; }
 
           /* ── Phone ─────────────────────────────────────────── */

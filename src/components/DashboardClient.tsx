@@ -4,8 +4,8 @@
  * DashboardClient — the entire dashboard UI as a single client component.
  *
  * Design tokens match credit-dashboard.html exactly:
- *   canvas #F5F1EA · ink #1C1917 · ox #6B1A1A · sand #D4C5A9 · bark #8B7355
- *   Fraunces (fr class) + Inter
+ *   canvas #f5f5f7 · ink #14171c · ox (navy) #162e51 · sand (lines) #dfe2e8 · bark (soft text) #5b6270
+ *   system serif (fr class) + system sans
  *
  * Tab structure: Credits | Certs | Trips | Notes
  */
@@ -675,16 +675,35 @@ function CertsPage({ certificates, cards, certRedemptions: initRedemptions, cert
 // ── (Trips / Hotel Library / Notes replaced by HotelTrackerPage.tsx) ──
 // ── Main dashboard ─────────────────────────────────────────────
 
+// Line icons for the phone tab bar
+const TAB_ICONS: Record<string, string> = {
+  today: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  credits: 'M3 6h18v12H3zM3 10h18M7 15h3',
+  swipe: 'M4 8h13l-3-3M20 16H7l3 3',
+  hotels: 'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+}
+function TabIcon({ id, fallback }: { id: string; fallback: string }) {
+  const d = TAB_ICONS[id]
+  if (!d) return <span style={{ fontSize: 20, lineHeight: 1 }}>{fallback}</span>
+  return (
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"
+      strokeWidth={id === 'more' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+  )
+}
+
 // When the weekly Monarch review last marked credits. Turns red past 8 days.
 function SyncLine({ lastSync, today }: { lastSync: string | null; today: string }) {
-  const days = lastSync ? Math.floor((new Date(today).getTime() - new Date(lastSync).getTime()) / 86400000) : null
+  // Compare calendar dates in Central time, not elapsed hours
+  const cst = (d: string) => Date.parse(new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) + 'T00:00:00Z')
+  const days = lastSync ? Math.round((cst(today) - cst(lastSync)) / 86400000) : null
   const late = days === null || days > 8
   const when = lastSync
     ? new Date(lastSync).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
     : null
   const ago = days === null ? '' : days <= 0 ? ' (today)' : days === 1 ? ' (1 day ago)' : ` (${days} days ago)`
   return (
-    <p style={{ fontSize: 12, color: late ? 'var(--terra)' : 'var(--bark)', margin: '-6px 0 14px' }}>
+    <p style={{ fontSize: 12, color: late ? '#b50909' : 'var(--bark)', margin: '-6px 0 14px' }}>
       {when ? `Monarch last checked ${when}${ago}.` : 'Monarch not checked yet.'}
       {late ? ' Marks may be behind.' : ''}
     </p>
@@ -889,7 +908,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
         display: 'none', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40,
         alignItems: 'center', justifyContent: 'space-between',
         padding: 'calc(env(safe-area-inset-top) + 10px) 16px 10px',
-        background: 'rgba(245,241,234,.92)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+        background: 'rgba(255,255,255,.92)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
         borderBottom: '1px solid var(--sand)',
       }}>
         <h1 className="fr" style={{ fontSize: 22, color: 'var(--ink)' }}>{tabById(tab).label}</h1>
@@ -910,7 +929,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
             background: 'transparent', border: 'none', cursor: 'pointer',
             color: b.active ? 'var(--ox)' : 'var(--bark)', fontSize: 11, fontWeight: b.active ? 700 : 500,
           }}>
-            <span style={{ fontSize: 20, lineHeight: 1, opacity: b.active ? 1 : .75 }}>{b.icon}</span>
+            <TabIcon id={b.id} fallback={b.icon} />
             {b.label}
           </button>
         ))}

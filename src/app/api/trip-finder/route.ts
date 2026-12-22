@@ -11,6 +11,7 @@
  * 4. Prices: rate_cache rows for those dates, plus check-in ±3 days for flex.
  * 5. Rank: net cost after credits and perks (see lib/trip-finder).
  */
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
   const city = (sp.get('city') ?? '').trim()
   const allCities = !burn && (!city || city.toLowerCase() === 'all' || city.toLowerCase() === 'all cities')
   const nights = Math.max(1, Math.min(30, parseInt(sp.get('nights') ?? '1', 10) || 1))
-  const todayIso = isoDay(new Date())
+  const todayIso = isoDay(centralToday())
   const chargeDate = sp.get('charge_date') || todayIso
   const checkIn = sp.get('check_in') || (burn ? chargeDate : '')
   if (!DAY.test(chargeDate) || !DAY.test(checkIn)) {

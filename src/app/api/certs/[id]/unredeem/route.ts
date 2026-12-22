@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -14,7 +15,7 @@ export async function POST(
   let body: { year?: number } = {}
   try { body = await req.json() } catch { /* empty body */ }
 
-  const year = body.year ?? new Date().getFullYear()
+  const year = body.year ?? centralToday().getFullYear()
 
   const { error } = await db
     .from('cert_redemptions')

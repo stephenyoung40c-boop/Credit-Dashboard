@@ -1,3 +1,4 @@
+import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
@@ -24,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ ok: false, error: `That card doesn't carry a ${program.toUpperCase()} hotel credit` }, { status: 422 })
     }
 
-    const today = new Date()
+    const today = centralToday()
     const periodKey = periodKeyFor(credit, today)
     const increment = PROGRAM_INCREMENT_CENTS[program]
 

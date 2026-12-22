@@ -147,7 +147,7 @@ export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; po
           <div key={r.name} style={{
             display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
             borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
-            background: i === 0 ? '#fdf8f2' : '#fff',
+            background: i === 0 ? '#eef1f6' : '#fff',
           }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontSize: 14, fontWeight: i === 0 ? 700 : 500 }}>

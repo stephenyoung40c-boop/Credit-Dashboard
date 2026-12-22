@@ -1,4 +1,6 @@
-# Credit Dashboard v3
+# Credit Dashboard v4
+
+Live and already set up. To change it, follow `AGENTS.md`.
 
 Next.js + Supabase app for Katie & Stephen's card credit tracking.
 
@@ -9,7 +11,7 @@ Next.js + Supabase app for Katie & Stephen's card credit tracking.
 - **jose** (JWT session cookie, no third-party auth)
 - **Vercel** (deploy target — free tier)
 
-## First-time setup
+## Rebuilding from scratch (not needed for normal changes)
 
 ### 1. Create Supabase project
 
@@ -18,10 +20,10 @@ Next.js + Supabase app for Katie & Stephen's card credit tracking.
 
 ### 2. Run migrations
 
-In Supabase Studio → SQL Editor, paste and run:
+In Supabase Studio → SQL Editor, run every file in order:
 
 ```
-supabase/migrations/001_initial_schema.sql
+supabase/migrations/*.sql
 ```
 
 Or use the CLI:
@@ -54,11 +56,7 @@ Open [http://localhost:3000](http://localhost:3000) → enter your APP_PASSWORD.
 
 ## Deploy to Vercel
 
-```bash
-npx vercel
-```
-
-Add the same env vars in the Vercel dashboard (Settings → Environment Variables).
+Push to `main`; Vercel deploys it. A new setup needs the same env vars in the Vercel dashboard (Settings → Environment Variables).
 
 ## Sharing with Stephen
 
@@ -119,5 +117,5 @@ src/
   middleware.ts            — auth guard for all routes
 supabase/
   migrations/
-    001_initial_schema.sql — full schema (11 tables)
+    001 to 018                — run in order
 ```

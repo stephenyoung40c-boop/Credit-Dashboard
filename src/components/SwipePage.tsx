@@ -2,15 +2,21 @@
 
 /**
  * SwipePage — which card to use for a purchase, by category.
- * Earning rates are static program data (like the Benefits Guide), checked
- * against issuer pages and reviews on Nov 30, 2026. Point values come from
- * the Points tab (value_per_point_cents), so the ranking follows them.
+ * Open credits that fit the purchase come first (hotel credits before the
+ * general travel credit), then cards ranked by points earned.
+ * Rates and credit rules live in Supabase: app_content row
+ * 'credit-dashboard-swipe'. Point values come from the Points tab.
  */
 
 import { useEffect, useMemo, useState } from 'react'
 import type { Card, PointsAccount } from '@/types/db'
+import type { EnrichedCredit } from '@/types/enriched'
+import type { PeriodType } from '@/lib/period-key'
+import { periodEnd } from '@/lib/deadlines'
+import { cardLabel } from '@/lib/card-label'
+import { howToUse } from '@/components/BenefitsGuidePage'
 
-type Cat = 'dining' | 'grocery' | 'gas' | 'flights' | 'hotels' | 'car' | 'streaming' | 'other'
+type Cat = 'dining' | 'grocery' | 'gas' | 'flights' | 'hotels' | 'car' | 'transit' | 'streaming' | 'other'
 
 const CATS: { id: Cat; label: string; icon: string }[] = [
   { id: 'dining',    label: 'Dining',     icon: '🍽' },
@@ -19,76 +25,32 @@ const CATS: { id: Cat; label: string; icon: string }[] = [
   { id: 'flights',   label: 'Flights',    icon: '✈️' },
   { id: 'hotels',    label: 'Hotels',     icon: '🏨' },
   { id: 'car',       label: 'Rental car', icon: '🚗' },
+  { id: 'transit',   label: 'Rides, parking', icon: '🚕' },
   { id: 'streaming', label: 'Streaming',  icon: '📺' },
   { id: 'other',     label: 'Everything else', icon: '🧾' },
 ]
 
-type Rate = { x: number; note?: string }
-type Product = { name: string; match: (c: Card) => boolean; rates: Partial<Record<Cat, Rate>>; base: number }
+type Rate = { x: number; note?: string; next?: { from: string; x: number; note?: string } }
+type Product = { name: string; match: string; base: number; rates: Partial<Record<Cat, Rate>> }
+type CreditRule = { match: string; cats: Cat[]; where?: string; order?: number; next?: { from: string; where: string } }
+/** Row 'credit-dashboard-swipe' in app_content. */
+export type SwipeData = { checked: string; products: Product[]; credits: CreditRule[] }
+export type TripHold = { credit_id: string; period_key: string | null; held_cents: number }
 
-const PRODUCTS: Product[] = [
-  { name: 'Chase Sapphire Reserve', match: c => c.display_name.startsWith('Chase Sapphire Reserve'), base: 1, rates: {
-    dining: { x: 3 },
-    flights: { x: 8, note: 'Book in Chase Travel (4x booked direct)' },
-    hotels: { x: 8, note: 'Book in Chase Travel (4x booked direct)' },
-    car: { x: 8, note: 'Book in Chase Travel' },
-  } },
-  { name: 'Chase Sapphire Preferred', match: c => c.display_name.startsWith('Chase Sapphire Preferred'), base: 1, rates: {
-    dining: { x: 3 },
-    grocery: { x: 3, note: 'Online grocery only, not Target, Walmart or clubs' },
-    gas: { x: 3, note: 'Includes EV charging' },
-    streaming: { x: 3 },
-    flights: { x: 5, note: 'Book in Chase Travel (2x booked direct)' },
-    hotels: { x: 5, note: 'Book in Chase Travel (2x booked direct)' },
-    car: { x: 5, note: 'Book in Chase Travel (2x booked direct)' },
-  } },
-  { name: 'Amex Gold', match: c => c.display_name.startsWith('Amex Gold'), base: 1, rates: {
-    dining: { x: 4, note: 'Up to $50k a year' },
-    grocery: { x: 4, note: 'US supermarkets, up to $25k a year' },
-    flights: { x: 3, note: 'Direct with the airline or Amex Travel' },
-    hotels: { x: 5, note: 'Prepaid in Amex Travel' },
-    car: { x: 2, note: 'Prepaid in Amex Travel' },
-  } },
-  { name: 'Amex Platinum', match: c => c.display_name.startsWith('Amex Platinum'), base: 1, rates: {
-    flights: { x: 5, note: 'Direct with the airline or Amex Travel' },
-    hotels: { x: 5, note: 'Prepaid in Amex Travel (FHR, THC)' },
-  } },
-  { name: 'Citi Strata Elite', match: c => c.display_name.startsWith('Citi Strata Elite'), base: 1.5, rates: {
-    dining: { x: 3, note: '6x Fri and Sat, 6 PM to 6 AM ET' },
-    flights: { x: 6, note: 'Book in Citi Travel' },
-    hotels: { x: 12, note: 'Book in Citi Travel' },
-    car: { x: 12, note: 'Book in Citi Travel' },
-  } },
-  { name: 'Hilton Aspire', match: c => c.display_name.startsWith('Hilton Honors Aspire'), base: 3, rates: {
-    dining: { x: 7, note: 'US restaurants' },
-    flights: { x: 7, note: 'Direct with the airline or Amex Travel' },
-    hotels: { x: 14, note: 'Hilton stays only' },
-    car: { x: 7, note: 'Direct with select rental companies' },
-  } },
-  { name: 'IHG Premier', match: c => c.display_name.startsWith('IHG'), base: 3, rates: {
-    dining: { x: 5 }, grocery: { x: 5 }, gas: { x: 5 },
-    flights: { x: 5, note: 'Direct with the airline' },
-    hotels: { x: 10, note: 'IHG stays only' },
-    car: { x: 5, note: 'Direct with the rental company' },
-  } },
-  { name: 'Marriott Boundless', match: c => c.display_name.startsWith('Marriott'), base: 2, rates: {
-    dining: { x: 3, note: 'First $6k a year across dining, grocery and gas' },
-    grocery: { x: 3, note: 'First $6k a year across dining, grocery and gas' },
-    gas: { x: 3, note: 'First $6k a year across dining, grocery and gas' },
-    hotels: { x: 6, note: 'Marriott stays only' },
-  } },
-  { name: 'Southwest Premier', match: c => c.display_name.startsWith('Southwest'), base: 1, rates: {
-    dining: { x: 2, note: 'First $8k a year across dining and grocery' },
-    grocery: { x: 2, note: 'First $8k a year across dining and grocery' },
-    flights: { x: 3, note: 'Southwest only' },
-  } },
-]
+/** Where a credit with no rule of its own shows up, by its dashboard category. */
+const CATEGORY_CATS: Record<string, Cat[]> = { hotel: ['hotels'], dining: ['dining'] }
 
 const FALLBACK_CPP: Record<string, number> = { amex: 1, chase: 1, citi: 1, southwest: 1.3, marriott: 0.7, hilton: 0.5, ihg: 0.5 }
 
 const pct = (v: number) => `${v % 1 === 0 ? v : v.toFixed(1)}%`
 
-export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; pointsAccounts: PointsAccount[] }) {
+const usd = (cents: number) => '$' + (cents % 100 === 0 ? (cents / 100).toLocaleString() : (cents / 100).toFixed(2))
+
+export default function SwipePage({ cards, credits, pointsAccounts, data, holds, today }: {
+  cards: Card[]; credits: EnrichedCredit[]; pointsAccounts: PointsAccount[]
+  data: SwipeData | null; holds: TripHold[]; today: string
+}) {
+  const ymd = today.slice(0, 10)
   const [owner, setOwner] = useState<'stephen' | 'katie'>('stephen')
   const [cat, setCat] = useState<Cat>('dining')
 
@@ -106,16 +68,48 @@ export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; po
   const ranked = useMemo(() => {
     const mine = cards.filter(c => c.owner === owner)
     const rows: { name: string; x: number; back: number; note?: string }[] = []
-    for (const p of PRODUCTS) {
-      const card = mine.find(p.match)
+    for (const p of data?.products ?? []) {
+      const card = mine.find(c => c.display_name.startsWith(p.match))
       if (!card) continue
       const cpp = pointsAccounts.find(a => a.owner === owner && a.network === card.network)?.value_per_point_cents
         ?? FALLBACK_CPP[card.network] ?? 1
-      const r = p.rates[cat] ?? { x: p.base }
+      const set: Rate = p.rates[cat] ?? { x: p.base }
+      const r = set.next && ymd >= set.next.from ? set.next : set
       rows.push({ name: p.name, x: r.x, back: r.x * cpp, note: r.note })
     }
     return rows.sort((a, b) => b.back - a.back || (a.note ? 1 : 0) - (b.note ? 1 : 0))
-  }, [cards, pointsAccounts, owner, cat])
+  }, [cards, pointsAccounts, data, owner, cat, ymd])
+
+  // Open credits that fit this purchase, one row per credit and period with its cards listed.
+  const open = useMemo(() => {
+    const now = new Date(today)
+    const groups = new Map<string, { name: string; where: string | null; order: number; end: Date; total: number; cards: string[] }>()
+    for (const c of credits) {
+      const card = cards.find(k => k.id === c.card_id)
+      if (!card || card.owner !== owner) continue
+      const rule = data?.credits.find(r => c.name.startsWith(r.match))
+      if (!(rule?.cats ?? CATEGORY_CATS[c.category] ?? ['other']).includes(cat)) continue
+      const held = holds.filter(h => h.credit_id === c.id && (h.period_key === null || h.period_key === c.period_key))
+        .reduce((sum, h) => sum + h.held_cents, 0)
+      const left = c.remaining_cents - held
+      const end = periodEnd(c.period_type as PeriodType, now, {
+        anniversaryMonth: card.anniversary_month, anniversaryDay: card.anniversary_day, endsPermanently: c.ends_permanently,
+      })
+      if (left <= 0 || !end) continue
+      const label = `${cardLabel(card)}: ${usd(left)}`
+      const key = `${c.name}|${c.period_type}`
+      const g = groups.get(key)
+      if (g) {
+        g.total += left
+        g.cards.push(label)
+        if (end < g.end) g.end = end
+      } else {
+        const where = rule?.next && ymd >= rule.next.from ? rule.next.where : rule?.where
+        groups.set(key, { name: c.name, where: where ?? howToUse(card, c.name), order: rule?.order ?? 1, end, total: left, cards: [label] })
+      }
+    }
+    return Array.from(groups.values()).sort((a, b) => a.order - b.order || a.end.getTime() - b.end.getTime() || b.total - a.total)
+  }, [cards, credits, data, holds, owner, cat, today, ymd])
 
   const chip = (active: boolean) => ({
     padding: '8px 12px', borderRadius: 999, fontSize: 13, cursor: 'pointer',
@@ -123,6 +117,10 @@ export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; po
     background: active ? 'var(--ink)' : '#fff', color: active ? '#fff' : 'var(--ink)',
     whiteSpace: 'nowrap' as const,
   })
+
+  const heading = { fontSize: 13, fontWeight: 700, margin: '0 0 8px' }
+
+  if (!data) return <p style={{ fontSize: 14, color: 'var(--bark)' }}>Card rates didn’t load. Close and reopen the app.</p>
 
   return (
     <div>
@@ -141,6 +139,33 @@ export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; po
           </button>
         ))}
       </div>
+
+      {open.length > 0 && (
+        <>
+          <h2 style={heading}>Open credits, use these first</h2>
+          <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden', marginBottom: 20 }}>
+            {open.map((g, i) => (
+              <div key={g.name + g.end.getTime()} style={{
+                display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px',
+                borderTop: i === 0 ? 'none' : '1px solid var(--sand)',
+              }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontSize: 14, fontWeight: 600 }}>{g.name}</p>
+                  {g.where && <p style={{ fontSize: 12, color: 'var(--bark)', marginTop: 2 }}>{g.where}</p>}
+                  {g.cards.map(c => <p key={c} style={{ fontSize: 12, marginTop: 2 }}>{c}</p>)}
+                </div>
+                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <p style={{ fontSize: 15, fontWeight: 700, color: '#166534' }}>{usd(g.total)}</p>
+                  <p style={{ fontSize: 12, color: 'var(--bark)' }}>
+                    by {g.end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(g.end.getFullYear() !== Number(ymd.slice(0, 4)) && { year: 'numeric' }) })}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <h2 style={heading}>Then, most points</h2>
+        </>
+      )}
 
       <div style={{ background: '#fff', borderRadius: 14, border: '1px solid var(--sand)', overflow: 'hidden' }}>
         {ranked.map((r, i) => (
@@ -163,7 +188,7 @@ export default function SwipePage({ cards, pointsAccounts }: { cards: Card[]; po
         ))}
       </div>
       <p style={{ fontSize: 11, color: 'var(--bark)', marginTop: 10 }}>
-        Value uses your point values on the Points tab. Rates checked Nov 30, 2026.
+        Value uses your point values on the Points tab. Rates checked {new Date(data.checked + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.
       </p>
     </div>
   )

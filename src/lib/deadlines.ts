@@ -71,6 +71,11 @@ export function periodEnd(
   return raw > hardEnd ? hardEnd : raw    // period can't outlive the benefit
 }
 
+/** True once a discontinued benefit's last day has passed, so it can't reappear as a fresh credit next period. */
+export function hasEnded(endsPermanently: string | null | undefined, today: Date): boolean {
+  return !!endsPermanently && today > new Date(endsPermanently + 'T23:59:59')
+}
+
 /** Whole days remaining until end-of-day of `end` (0 = due today). */
 export function daysLeft(end: Date, today: Date): number {
   const endOfDay = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59)

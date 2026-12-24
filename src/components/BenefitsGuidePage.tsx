@@ -151,8 +151,8 @@ const PROGRAMS: Program[] = [
     match: c => c.display_name.startsWith('Chase Sapphire Preferred'),
     fee: '$95 — waived (MLA)',
     benefits: [
-      { name: 'Chase Travel Hotel Credit', value: '$100 / year', flag: 'changed',
-        how: 'Hotel booked through Chase Travel with the card.' },
+      { name: 'Chase Travel Hotel Credit', value: '$100 / cardmember year', flag: 'changed',
+        how: 'Hotel booked through Chase Travel with the card. Resets on the account anniversary, not Jan 1.' },
       { name: 'DoorDash', value: 'DashPass + $10/mo promo',
         how: 'Non-restaurant promo. Only works if this is the default Sapphire on DoorDash.' },
       { name: 'Apple TV+', value: '1 year free', flag: 'ending', how: 'Activate by Dec 31, 2026.' },
@@ -196,7 +196,7 @@ const PROGRAMS: Program[] = [
     benefits: [
       { name: 'Airline Credit', value: '$50 Jan–Jun + $50 Jul–Dec',
         how: 'Spend $250 directly with airlines in the half-year.',
-        rules: ['Cards opened before Jan 7, 2026 must activate once on the offer site.', 'Runs through Jun 30, 2027.'] },
+        rules: ['Cards opened before Jan 7, 2026 must activate once on the offer site.', 'Ends Dec 31, 2026 for cards opened before Jan 7, 2026. The Jun 30, 2027 date is for new cards only.'] },
       { name: 'Annual Free Night', value: 'Up to 35k pts', how: 'Auto after account anniversary.' },
     ],
   },

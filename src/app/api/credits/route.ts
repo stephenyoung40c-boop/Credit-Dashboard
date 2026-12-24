@@ -2,6 +2,7 @@ import { centralToday } from '@/lib/central-today'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/supabase'
 import { computePeriodKey, computeCardmemberPeriodKey, PeriodType } from '@/lib/period-key'
+import { hasEnded } from '@/lib/deadlines'
 
 // Fail-closed: CREDITS_API_KEY must be set and must match.
 // To call this route, pass the key as: x-api-key: <value>
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
       // Exclude autopilot credits — auto-consumed each period, never manually actionable.
       // Join cards for anniversary dates needed by cardmember_year period key.
       db.from('credits')
-        .select('id, card_id, name, amount_cents, period_type, category, active, autopilot, cards(anniversary_month, anniversary_day)')
+        .select('id, card_id, name, amount_cents, period_type, category, active, autopilot, ends_permanently, cards(anniversary_month, anniversary_day)')
         .eq('active', true)
         .eq('autopilot', false),
       db.from('usage_log').select('credit_id, period_key, amount_used_cents'),
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     if (usageRes.error) throw usageRes.error
 
     const cards = cardsRes.data ?? []
-    const credits = creditsRes.data ?? []
+    const credits = (creditsRes.data ?? []).filter(c => !hasEnded(c.ends_permanently, now))
     const usageLogs = usageRes.data ?? []
 
     const usageMap: Record<string, Record<string, number>> = {}

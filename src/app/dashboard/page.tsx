@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { isAuthenticated } from '@/lib/auth'
 import { db } from '@/lib/supabase'
 import { computePeriodKey, computeCardmemberPeriodKey, PeriodType, PERIOD_MULTIPLIER } from '@/lib/period-key'
+import { hasEnded } from '@/lib/deadlines'
 import DashboardClient from '@/components/DashboardClient'
 import type { TripProtection } from '@/components/TodayPage'
 import type { Card, Credit, UsageLog, Certificate, CertRedemption, CertBalanceTransaction, PointsAccount, PointTransaction } from '@/types/db'
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
     usageIndex.set(`${ul.credit_id}::${ul.period_key}`, ul)
   }
 
-  const credits = (rawCredits ?? []).map((c) => {
+  const credits = (rawCredits ?? []).filter(c => !hasEnded(c.ends_permanently, today)).map((c) => {
     const cardAnn = c.cards as { anniversary_month: number | null; anniversary_day: number | null } | null
     const pType = c.period_type as PeriodType
     let periodKey: string

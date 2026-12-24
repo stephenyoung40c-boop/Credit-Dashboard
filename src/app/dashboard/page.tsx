@@ -10,6 +10,7 @@ import { computePeriodKey, computeCardmemberPeriodKey, PeriodType, PERIOD_MULTIP
 import { hasEnded } from '@/lib/deadlines'
 import DashboardClient from '@/components/DashboardClient'
 import type { TripProtection } from '@/components/TodayPage'
+import type { SwipeData, TripHold } from '@/components/SwipePage'
 import type { Card, Credit, UsageLog, Certificate, CertRedemption, CertBalanceTransaction, PointsAccount, PointTransaction } from '@/types/db'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +36,8 @@ export default async function DashboardPage() {
     { data: hotelLibrary },
     { data: lastSyncRows },
     { data: tripProtection },
+    { data: swipeRow },
+    { data: tripHolds },
   ] = await Promise.all([
     db.from('cards').select('*').eq('active', true).order('owner').order('created_at'),
     db.from('credits').select('*, cards(anniversary_month,anniversary_day)')
@@ -50,6 +53,8 @@ export default async function DashboardPage() {
     db.from('hotel_library').select('*').eq('active', true).order('city').order('name'),
     (db as any).from('monarch_sync_runs').select('ran_at').order('ran_at', { ascending: false }).limit(1),
     db.from('v_trip_protection' as never).select('*').order('check_in') as unknown as Promise<{ data: TripProtection[] | null }>,
+    db.from('app_content' as never).select('content').eq('app', 'credit-dashboard-swipe').maybeSingle() as unknown as Promise<{ data: { content: SwipeData } | null }>,
+    db.from('v_trip_holds' as never).select('credit_id,period_key,held_cents') as unknown as Promise<{ data: TripHold[] | null }>,
   ])
 
   // ── Attach period state to each credit ──────────────────────
@@ -125,6 +130,8 @@ export default async function DashboardPage() {
       pointTransactions={(pointTx ?? []) as PointTransaction[]}
       certBalanceTransactions={(certBalanceTx ?? []) as CertBalanceTransaction[]}
       today={today.toISOString()}
+      swipeData={swipeRow?.content ?? null}
+      tripHolds={tripHolds ?? []}
       lastSync={lastSyncRows?.[0]?.ran_at ?? null}
     />
   )

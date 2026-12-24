@@ -24,6 +24,7 @@ import PartialUseEditor from '@/components/PartialUseEditor'
 import BenefitsGuidePage, { howToUse } from '@/components/BenefitsGuidePage'
 import AlertsToggle from '@/components/AlertsToggle'
 import SwipePage from '@/components/SwipePage'
+import type { SwipeData, TripHold } from '@/components/SwipePage'
 import HotelBurnPanel from '@/components/HotelBurnPanel'
 import TripFinderPage from '@/components/TripFinderPage'
 
@@ -41,6 +42,8 @@ interface Props {
   pointTransactions:  PointTransaction[]
   today:              string
   lastSync?:          string | null
+  swipeData:          SwipeData | null
+  tripHolds:          TripHold[]
 }
 
 type TabId = 'today' | 'credits' | 'swipe' | 'points' | 'certs' | 'hotels' | 'finder' | 'guide'
@@ -710,7 +713,7 @@ function SyncLine({ lastSync, today }: { lastSync: string | null; today: string 
   )
 }
 
-export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, tripProtection, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today, lastSync }: Props) {
+export default function DashboardClient({ cards, credits: initialCredits, certificates: initialCertificates, certRedemptions, certBalanceTransactions: initialCertBalanceTx, hotelWeekends, hotelBookings, hotelLibrary, tripProtection, pointsAccounts: initialPointsAccounts, pointTransactions: initialPointTx, today, lastSync, swipeData, tripHolds }: Props) {
   const [tab, setTab] = useState<TabId>('today')
   const [credits, setCredits] = useState(initialCredits)
   const [pointsAccounts, setPointsAccounts] = useState(initialPointsAccounts)
@@ -1030,7 +1033,7 @@ export default function DashboardClient({ cards, credits: initialCredits, certif
           {tab === 'credits' && (
             <CreditsPage cards={viewCards} credits={viewCredits} onToggle={handleToggle} onSetUsed={handleSetUsed} today={today} />
           )}
-          {tab === 'swipe' && <SwipePage cards={cards} pointsAccounts={pointsAccounts} />}
+          {tab === 'swipe' && <SwipePage cards={cards} credits={credits} pointsAccounts={pointsAccounts} data={swipeData} holds={tripHolds} today={today} />}
           {tab === 'points' && (
             <PointsPage
               pointsAccounts={pointsAccounts}
